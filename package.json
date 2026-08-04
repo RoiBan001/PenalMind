@@ -13,6 +13,7 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "turbo run dev",
     "commit": "cz"
   },
   "config": {

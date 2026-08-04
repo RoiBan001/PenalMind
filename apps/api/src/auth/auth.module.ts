@@ -8,6 +8,6 @@ import { RolesGuard } from './guards/roles.guard';
 @Module({
   controllers: [AuthController],
   providers: [OidcService, SessionStoreService, SessionAuthGuard, RolesGuard],
-  exports: [SessionAuthGuard, RolesGuard, SessionStoreService],
+  exports: [SessionAuthGuard, RolesGuard, SessionStoreService, OidcService],
 })
 export class AuthModule {}
