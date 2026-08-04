@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useUIStore } from '@/stores/ui-store';
+import { useSession } from '@/hooks/use-session';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Inicio' },
@@ -12,12 +13,16 @@ const NAV_ITEMS = [
   { href: '/jurisprudencia', label: 'Jurisprudencia' },
   { href: '/ia', label: 'Chat IA' },
   { href: '/reportes', label: 'Reportes' },
-  { href: '/usuarios', label: 'Usuarios' },
+  { href: '/usuarios', label: 'Usuarios', adminOnly: true },
 ];
 
 export function Sidebar() {
   const isSidebarOpen = useUIStore((state) => state.isSidebarOpen);
   const pathname = usePathname();
+  const { roles } = useSession();
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !item.adminOnly || roles.includes('admin'),
+  );
 
   return (
     <aside
@@ -26,7 +31,7 @@ export function Sidebar() {
       }`}
     >
       <nav className="flex flex-col gap-1 p-4">
-        {NAV_ITEMS.map((item) => {
+        {visibleItems.map((item) => {
           const isActive = pathname === item.href;
           return (
             <Link
