@@ -7,6 +7,8 @@ import { Persona } from '../personas/entities/persona.entity';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { Expediente } from '../expedientes/entities/expediente.entity';
 import { Actuacion } from '../expedientes/entities/actuacion.entity';
+import { Documento } from '../documentos/entities/documento.entity';
+import { DocumentoVersion } from '../documentos/entities/documento-version.entity';
 
 @Module({
   imports: [
@@ -20,7 +22,16 @@ import { Actuacion } from '../expedientes/entities/actuacion.entity';
         username: config.getOrThrow<string>('DB_USERNAME'),
         password: config.getOrThrow<string>('DB_PASSWORD'),
         database: config.getOrThrow<string>('DB_NAME'),
-        entities: [Cliente, Reporte, Persona, Usuario, Expediente, Actuacion],
+        entities: [
+          Cliente,
+          Reporte,
+          Persona,
+          Usuario,
+          Expediente,
+          Actuacion,
+          Documento,
+          DocumentoVersion,
+        ],
         synchronize: false,
         migrationsRun: false,
       }),

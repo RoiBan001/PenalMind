@@ -2,6 +2,7 @@ import { EstadoCliente, TipoDocumento } from './cliente';
 import { EstadoReporte, TipoReporte } from './reporte';
 import { EstadoExpediente, EtapaProcesal } from './expediente';
 import { TipoActuacion } from './actuacion';
+import { EstadoOcr } from './documento';
 
 export const TIPO_DOCUMENTO_LABELS: Record<TipoDocumento, string> = {
   [TipoDocumento.CC]: 'Cédula de ciudadanía',
@@ -59,4 +60,12 @@ export const TIPO_ACTUACION_LABELS: Record<TipoActuacion, string> = {
   [TipoActuacion.DECISION]: 'Decisión',
   [TipoActuacion.CAMBIO_ETAPA]: 'Cambio de etapa',
   [TipoActuacion.OTRO]: 'Otro',
+};
+
+export const ESTADO_OCR_LABELS: Record<EstadoOcr, string> = {
+  [EstadoOcr.PENDIENTE]: 'Pendiente',
+  [EstadoOcr.PROCESANDO]: 'Extrayendo texto...',
+  [EstadoOcr.COMPLETADO]: 'Texto extraído',
+  [EstadoOcr.SIN_TEXTO]: 'Sin texto (escaneado)',
+  [EstadoOcr.FALLIDO]: 'Falló la extracción',
 };
