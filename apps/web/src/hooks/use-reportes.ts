@@ -8,14 +8,14 @@ import {
   type ReportePayload,
 } from '@/lib/api/reportes';
 
-const reportesKey = (clienteId?: string) =>
-  ['reportes', clienteId ?? 'all'] as const;
+const reportesKey = (expedienteId?: string) =>
+  ['reportes', expedienteId ?? 'all'] as const;
 const reporteKey = (id: string) => ['reportes', 'detalle', id] as const;
 
-export function useReportesQuery(clienteId?: string) {
+export function useReportesQuery(expedienteId?: string) {
   return useQuery({
-    queryKey: reportesKey(clienteId),
-    queryFn: () => getReportes(clienteId),
+    queryKey: reportesKey(expedienteId),
+    queryFn: () => getReportes(expedienteId),
   });
 }
 

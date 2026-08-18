@@ -9,7 +9,7 @@ import { EstadoReporte, TipoReporte } from '../entities/reporte.entity';
 
 export class CreateReporteDto {
   @IsUUID()
-  clienteId: string;
+  expedienteId: string;
 
   @IsString()
   @MaxLength(200)

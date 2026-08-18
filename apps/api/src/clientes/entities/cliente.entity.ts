@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Reporte } from '../../reportes/entities/reporte.entity';
+import { Expediente } from '../../expedientes/entities/expediente.entity';
 
 export enum TipoDocumento {
   CC = 'CC',
@@ -67,8 +67,8 @@ export class Cliente {
   @Column({ length: 150, nullable: true })
   creadoPorNombre?: string;
 
-  @OneToMany(() => Reporte, (reporte) => reporte.cliente)
-  reportes: Reporte[];
+  @OneToMany(() => Expediente, (expediente) => expediente.cliente)
+  expedientes: Expediente[];
 
   @CreateDateColumn({ name: 'creado_en' })
   createdAt: Date;

@@ -3,13 +3,13 @@
 import { use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Box, Button, List, ListItemButton, Stack, Typography } from '@mui/material';
+import { Box, Button, Chip, List, ListItemButton, Stack, Typography } from '@mui/material';
 import { useSession } from '@/hooks/use-session';
 import { useClienteQuery, useDeleteCliente } from '@/hooks/use-clientes';
-import { useReportesQuery } from '@/hooks/use-reportes';
+import { useExpedientesQuery } from '@/hooks/use-expedientes';
 import { canDelete, canWrite } from '@/lib/permissions';
 import { ClienteFicha } from '@/components/clientes/cliente-ficha';
-import { ESTADO_REPORTE_LABELS, TIPO_REPORTE_LABELS } from '@/types/labels';
+import { ESTADO_EXPEDIENTE_LABELS, ETAPA_PROCESAL_LABELS } from '@/types/labels';
 
 export default function ClienteDetallePage({
   params,
@@ -20,7 +20,7 @@ export default function ClienteDetallePage({
   const router = useRouter();
   const { roles } = useSession();
   const { data: cliente, isLoading, isError } = useClienteQuery(id);
-  const { data: reportes } = useReportesQuery(id);
+  const { data: expedientes } = useExpedientesQuery(id);
   const deleteCliente = useDeleteCliente();
 
   if (isLoading) {
@@ -88,32 +88,32 @@ export default function ClienteDetallePage({
           sx={{ mb: 1, justifyContent: 'space-between', alignItems: 'center' }}
         >
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Reportes
+            Expedientes
           </Typography>
           {canWrite(roles) && (
             <Button
               component={Link}
-              href={`/reportes/nuevo?clienteId=${id}`}
+              href={`/expedientes/nuevo?clienteId=${id}`}
               size="small"
             >
-              + Nuevo reporte
+              + Nuevo expediente
             </Button>
           )}
         </Stack>
 
-        {reportes && reportes.length === 0 && (
+        {expedientes && expedientes.length === 0 && (
           <Typography variant="body2" color="text.secondary">
-            Este cliente todavía no tiene reportes.
+            Este cliente todavía no tiene expedientes.
           </Typography>
         )}
 
-        {reportes && reportes.length > 0 && (
+        {expedientes && expedientes.length > 0 && (
           <List sx={{ border: 1, borderColor: 'divider', borderRadius: 1, py: 0 }}>
-            {reportes.map((reporte) => (
+            {expedientes.map((expediente) => (
               <ListItemButton
-                key={reporte.id}
+                key={expediente.id}
                 component={Link}
-                href={`/reportes/${reporte.id}`}
+                href={`/expedientes/${expediente.id}`}
                 divider
                 sx={{
                   display: 'flex',
@@ -121,11 +121,19 @@ export default function ClienteDetallePage({
                   gap: 2,
                 }}
               >
-                <Typography sx={{ fontWeight: 500 }}>{reporte.titulo}</Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {TIPO_REPORTE_LABELS[reporte.tipo]} ·{' '}
-                  {ESTADO_REPORTE_LABELS[reporte.estado]}
+                <Typography sx={{ fontWeight: 500 }}>
+                  {expediente.numeroRadicado || 'Sin radicado'}
+                  {expediente.delito ? ` · ${expediente.delito}` : ''}
                 </Typography>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {ETAPA_PROCESAL_LABELS[expediente.etapaProcesal]}
+                  </Typography>
+                  <Chip
+                    label={ESTADO_EXPEDIENTE_LABELS[expediente.estado]}
+                    size="small"
+                  />
+                </Stack>
               </ListItemButton>
             ))}
           </List>

@@ -5,6 +5,8 @@ import { Cliente } from '../clientes/entities/cliente.entity';
 import { Reporte } from '../reportes/entities/reporte.entity';
 import { Persona } from '../personas/entities/persona.entity';
 import { Usuario } from '../usuarios/entities/usuario.entity';
+import { Expediente } from '../expedientes/entities/expediente.entity';
+import { Actuacion } from '../expedientes/entities/actuacion.entity';
 
 config();
 
@@ -15,7 +17,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USERNAME,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  entities: [Cliente, Reporte, Persona, Usuario],
+  entities: [Cliente, Reporte, Persona, Usuario, Expediente, Actuacion],
   migrations: ['src/database/migrations/*.ts'],
   synchronize: false,
 });

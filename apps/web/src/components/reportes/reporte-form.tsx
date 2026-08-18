@@ -16,7 +16,7 @@ import {
 } from '@/schemas/reporte.schema';
 import { EstadoReporte, TipoReporte } from '@/types/reporte';
 import { ESTADO_REPORTE_LABELS, TIPO_REPORTE_LABELS } from '@/types/labels';
-import { useClientesQuery } from '@/hooks/use-clientes';
+import { useExpedientesQuery } from '@/hooks/use-expedientes';
 
 interface ReporteFormProps {
   defaultValues: ReporteFormValues;
@@ -24,7 +24,7 @@ interface ReporteFormProps {
   submitLabel: string;
   isSubmitting: boolean;
   errorMessage?: string | null;
-  lockClienteId?: boolean;
+  lockExpedienteId?: boolean;
 }
 
 export function ReporteForm({
@@ -33,9 +33,9 @@ export function ReporteForm({
   submitLabel,
   isSubmitting,
   errorMessage,
-  lockClienteId,
+  lockExpedienteId,
 }: ReporteFormProps) {
-  const { data: clientes } = useClientesQuery();
+  const { data: expedientes } = useExpedientesQuery();
   const {
     register,
     control,
@@ -59,24 +59,28 @@ export function ReporteForm({
         }}
       >
         <Controller
-          name="clienteId"
+          name="expedienteId"
           control={control}
           render={({ field }) => (
             <TextField
               {...field}
               select
               fullWidth
-              disabled={lockClienteId}
-              label="Cliente"
-              error={Boolean(errors.clienteId)}
-              helperText={errors.clienteId?.message}
+              disabled={lockExpedienteId}
+              label="Expediente"
+              error={Boolean(errors.expedienteId)}
+              helperText={errors.expedienteId?.message}
               sx={{ gridColumn: { md: '1 / -1' } }}
             >
-              <MenuItem value="">Selecciona un cliente</MenuItem>
-              {clientes?.map((cliente) => (
-                <MenuItem key={cliente.id} value={cliente.id}>
-                  {cliente.nombres} {cliente.apellidos} ·{' '}
-                  {cliente.numeroDocumento}
+              <MenuItem value="">Selecciona un expediente</MenuItem>
+              {expedientes?.map((expediente) => (
+                <MenuItem key={expediente.id} value={expediente.id}>
+                  {expediente.cliente
+                    ? `${expediente.cliente.nombres} ${expediente.cliente.apellidos}`
+                    : 'Cliente'}
+                  {expediente.numeroRadicado
+                    ? ` · ${expediente.numeroRadicado}`
+                    : ''}
                 </MenuItem>
               ))}
             </TextField>

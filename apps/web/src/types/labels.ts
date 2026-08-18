@@ -1,5 +1,7 @@
 import { EstadoCliente, TipoDocumento } from './cliente';
 import { EstadoReporte, TipoReporte } from './reporte';
+import { EstadoExpediente, EtapaProcesal } from './expediente';
+import { TipoActuacion } from './actuacion';
 
 export const TIPO_DOCUMENTO_LABELS: Record<TipoDocumento, string> = {
   [TipoDocumento.CC]: 'Cédula de ciudadanía',
@@ -24,4 +26,37 @@ export const TIPO_REPORTE_LABELS: Record<TipoReporte, string> = {
 export const ESTADO_REPORTE_LABELS: Record<EstadoReporte, string> = {
   [EstadoReporte.BORRADOR]: 'Borrador',
   [EstadoReporte.FINALIZADO]: 'Finalizado',
+};
+
+export const ETAPA_PROCESAL_LABELS: Record<EtapaProcesal, string> = {
+  [EtapaProcesal.INDAGACION]: 'Indagación',
+  [EtapaProcesal.IMPUTACION]: 'Imputación',
+  [EtapaProcesal.INVESTIGACION]: 'Investigación',
+  [EtapaProcesal.ACUSACION]: 'Acusación',
+  [EtapaProcesal.AUDIENCIA_PREPARATORIA]: 'Audiencia preparatoria',
+  [EtapaProcesal.JUICIO_ORAL]: 'Juicio oral',
+  [EtapaProcesal.SENTENCIA]: 'Sentencia',
+  [EtapaProcesal.APELACION]: 'Apelación',
+  [EtapaProcesal.CASACION]: 'Casación',
+  [EtapaProcesal.EJECUCION_PENAS]: 'Ejecución de penas',
+  [EtapaProcesal.PRECLUSION]: 'Preclusión',
+  [EtapaProcesal.PRINCIPIO_OPORTUNIDAD]: 'Principio de oportunidad',
+  [EtapaProcesal.PREACUERDO]: 'Preacuerdo',
+  [EtapaProcesal.ARCHIVO_FISCALIA]: 'Archivo en fiscalía',
+};
+
+export const ESTADO_EXPEDIENTE_LABELS: Record<EstadoExpediente, string> = {
+  [EstadoExpediente.ACTIVO]: 'Activo',
+  [EstadoExpediente.SUSPENDIDO]: 'Suspendido',
+  [EstadoExpediente.CERRADO]: 'Cerrado',
+  [EstadoExpediente.ARCHIVADO]: 'Archivado',
+};
+
+export const TIPO_ACTUACION_LABELS: Record<TipoActuacion, string> = {
+  [TipoActuacion.AUDIENCIA]: 'Audiencia',
+  [TipoActuacion.MEMORIAL]: 'Memorial',
+  [TipoActuacion.NOTIFICACION]: 'Notificación',
+  [TipoActuacion.DECISION]: 'Decisión',
+  [TipoActuacion.CAMBIO_ETAPA]: 'Cambio de etapa',
+  [TipoActuacion.OTRO]: 'Otro',
 };

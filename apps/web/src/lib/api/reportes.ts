@@ -4,9 +4,9 @@ import type { ReporteFormValues } from '@/schemas/reporte.schema';
 
 export type ReportePayload = Partial<ReporteFormValues>;
 
-export function getReportes(clienteId?: string): Promise<Reporte[]> {
+export function getReportes(expedienteId?: string): Promise<Reporte[]> {
   return apiClient
-    .get('/reportes', { params: clienteId ? { clienteId } : undefined })
+    .get('/reportes', { params: expedienteId ? { expedienteId } : undefined })
     .then((res) => res.data);
 }
 

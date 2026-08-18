@@ -36,14 +36,20 @@ export class ReportesController {
 
   @Get()
   @Roles(Role.ADMIN, Role.ABOGADO, Role.ASISTENTE)
-  findAll(@Query('clienteId') clienteId?: string) {
-    return this.reportesService.findAll(clienteId);
+  findAll(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('expedienteId') expedienteId?: string,
+  ) {
+    return this.reportesService.findAll(user, expedienteId);
   }
 
   @Get(':id')
   @Roles(Role.ADMIN, Role.ABOGADO, Role.ASISTENTE)
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.reportesService.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.reportesService.findOne(id, user);
   }
 
   @Patch(':id')
@@ -51,13 +57,17 @@ export class ReportesController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateReporteDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.reportesService.update(id, dto);
+    return this.reportesService.update(id, dto, user);
   }
 
   @Delete(':id')
   @Roles(Role.ADMIN)
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.reportesService.remove(id);
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.reportesService.remove(id, user);
   }
 }

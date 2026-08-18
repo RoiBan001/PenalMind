@@ -51,13 +51,13 @@ export default function EditarReportePage({
       </Stack>
       <ReporteForm
         defaultValues={{
-          clienteId: reporte.clienteId,
+          expedienteId: reporte.expedienteId,
           titulo: reporte.titulo,
           tipo: reporte.tipo,
           contenido: reporte.contenido,
           estado: reporte.estado,
         }}
-        lockClienteId
+        lockExpedienteId
         submitLabel="Guardar cambios"
         isSubmitting={updateReporte.isPending}
         errorMessage={errorMessage}

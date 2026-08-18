@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Cliente } from '../../clientes/entities/cliente.entity';
+import { Expediente } from '../../expedientes/entities/expediente.entity';
 
 export enum TipoReporte {
   SEGUIMIENTO = 'SEGUIMIENTO',
@@ -26,15 +26,15 @@ export class Reporte {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Cliente, (cliente) => cliente.reportes, {
+  @ManyToOne(() => Expediente, (expediente) => expediente.reportes, {
     onDelete: 'RESTRICT',
     nullable: false,
   })
-  @JoinColumn({ name: 'cliente_id' })
-  cliente: Cliente;
+  @JoinColumn({ name: 'expediente_id' })
+  expediente: Expediente;
 
-  @Column({ name: 'cliente_id' })
-  clienteId: string;
+  @Column({ name: 'expediente_id' })
+  expedienteId: string;
 
   @Column({ length: 200 })
   titulo: string;

@@ -5,6 +5,8 @@ import { Cliente } from '../clientes/entities/cliente.entity';
 import { Reporte } from '../reportes/entities/reporte.entity';
 import { Persona } from '../personas/entities/persona.entity';
 import { Usuario } from '../usuarios/entities/usuario.entity';
+import { Expediente } from '../expedientes/entities/expediente.entity';
+import { Actuacion } from '../expedientes/entities/actuacion.entity';
 
 @Module({
   imports: [
@@ -18,7 +20,7 @@ import { Usuario } from '../usuarios/entities/usuario.entity';
         username: config.getOrThrow<string>('DB_USERNAME'),
         password: config.getOrThrow<string>('DB_PASSWORD'),
         database: config.getOrThrow<string>('DB_NAME'),
-        entities: [Cliente, Reporte, Persona, Usuario],
+        entities: [Cliente, Reporte, Persona, Usuario, Expediente, Actuacion],
         synchronize: false,
         migrationsRun: false,
       }),

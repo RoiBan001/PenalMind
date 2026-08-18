@@ -87,8 +87,8 @@ export default function ReportesPage() {
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    {reporte.cliente
-                      ? `${reporte.cliente.nombres} ${reporte.cliente.apellidos}`
+                    {reporte.expediente?.cliente
+                      ? `${reporte.expediente.cliente.nombres} ${reporte.expediente.cliente.apellidos}`
                       : '—'}
                   </TableCell>
                   <TableCell>{TIPO_REPORTE_LABELS[reporte.tipo]}</TableCell>
