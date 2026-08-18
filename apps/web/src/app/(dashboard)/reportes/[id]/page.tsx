@@ -42,15 +42,17 @@ export default function ReporteDetallePage({
           <Typography variant="h4" sx={{ fontWeight: 600 }}>
             {reporte.titulo}
           </Typography>
-          {reporte.cliente && (
+          {reporte.expediente && (
             <Typography
               component={Link}
-              href={`/clientes/${reporte.clienteId}`}
+              href={`/expedientes/${reporte.expedienteId}`}
               variant="body2"
               color="text.secondary"
               sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
             >
-              {reporte.cliente.nombres} {reporte.cliente.apellidos}
+              {reporte.expediente.cliente
+                ? `${reporte.expediente.cliente.nombres} ${reporte.expediente.cliente.apellidos}`
+                : 'Ver expediente'}
             </Typography>
           )}
         </Box>

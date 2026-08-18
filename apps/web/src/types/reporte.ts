@@ -1,4 +1,4 @@
-import type { Cliente } from './cliente';
+import type { Expediente } from './expediente';
 
 export enum TipoReporte {
   SEGUIMIENTO = 'SEGUIMIENTO',
@@ -14,8 +14,8 @@ export enum EstadoReporte {
 
 export interface Reporte {
   id: string;
-  clienteId: string;
-  cliente?: Cliente;
+  expedienteId: string;
+  expediente?: Expediente;
   titulo: string;
   tipo: TipoReporte;
   contenido: string;

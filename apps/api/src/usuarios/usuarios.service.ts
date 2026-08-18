@@ -39,6 +39,17 @@ export class UsuariosService {
     return usuario;
   }
 
+  // Resuelve la cuenta local a partir del "sub" del token de Keycloak
+  // (el mismo id que identifica al usuario dentro de Keycloak). Se usa para
+  // saber a que Persona corresponde quien esta haciendo la peticion, por
+  // ejemplo para calcular a que expedientes tiene acceso.
+  findByKeycloakId(keycloakId: string): Promise<Usuario | null> {
+    return this.usuariosRepository.findOne({
+      where: { keycloakId },
+      relations: { persona: true },
+    });
+  }
+
   async link(personaId: string, dto: CreateUsuarioDto): Promise<Usuario> {
     const persona = await this.personasService.findOne(personaId);
     if (persona.usuario) {

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { In, QueryFailedError, Repository } from 'typeorm';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { Persona } from './entities/persona.entity';
 import { CreatePersonaDto } from './dto/create-persona.dto';
@@ -42,6 +42,10 @@ export class PersonasService {
       throw new NotFoundException('Persona no encontrada');
     }
     return persona;
+  }
+
+  findByIds(ids: string[]): Promise<Persona[]> {
+    return this.personasRepository.find({ where: { id: In(ids) } });
   }
 
   async update(id: string, dto: UpdatePersonaDto): Promise<Persona> {

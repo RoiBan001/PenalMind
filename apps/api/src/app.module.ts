@@ -5,9 +5,10 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { DatabaseModule } from './database/database.module';
 import { ClientesModule } from './clientes/clientes.module';
-import { ReportesModule } from './reportes/reportes.module';
 import { PersonasModule } from './personas/personas.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
+import { ExpedientesModule } from './expedientes/expedientes.module';
+import { ReportesModule } from './reportes/reportes.module';
 
 @Module({
   imports: [
@@ -15,9 +16,10 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     DatabaseModule,
     AuthModule,
     ClientesModule,
-    ReportesModule,
     PersonasModule,
     UsuariosModule,
+    ExpedientesModule,
+    ReportesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

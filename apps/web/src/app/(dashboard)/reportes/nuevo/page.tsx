@@ -11,14 +11,14 @@ import { reporteFormDefaults } from '@/schemas/reporte.schema';
 function NuevoReporteForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const clienteId = searchParams.get('clienteId') ?? '';
+  const expedienteId = searchParams.get('expedienteId') ?? '';
   const createReporte = useCreateReporte();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   return (
     <ReporteForm
-      defaultValues={{ ...reporteFormDefaults, clienteId }}
-      lockClienteId={Boolean(clienteId)}
+      defaultValues={{ ...reporteFormDefaults, expedienteId }}
+      lockExpedienteId={Boolean(expedienteId)}
       submitLabel="Crear reporte"
       isSubmitting={createReporte.isPending}
       errorMessage={errorMessage}
