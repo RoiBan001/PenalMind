@@ -6,6 +6,8 @@ import { AuthModule } from './auth/auth.module';
 import { DatabaseModule } from './database/database.module';
 import { ClientesModule } from './clientes/clientes.module';
 import { ReportesModule } from './reportes/reportes.module';
+import { PersonasModule } from './personas/personas.module';
+import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { ReportesModule } from './reportes/reportes.module';
     AuthModule,
     ClientesModule,
     ReportesModule,
+    PersonasModule,
+    UsuariosModule,
   ],
   controllers: [AppController],
   providers: [AppService],
