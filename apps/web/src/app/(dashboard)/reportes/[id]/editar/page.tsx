@@ -1,9 +1,10 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Typography } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { useSession } from '@/hooks/use-session';
 import { useReporteQuery, useUpdateReporte } from '@/hooks/use-reportes';
 import { canWrite } from '@/lib/permissions';
@@ -36,9 +37,18 @@ export default function EditarReportePage({
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
-        Editar reporte
-      </Typography>
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ mb: 3, justifyContent: 'space-between', alignItems: 'center' }}
+      >
+        <Typography variant="h4" sx={{ fontWeight: 600 }}>
+          Editar reporte
+        </Typography>
+        <Button component={Link} href={`/reportes/${id}`} variant="outlined">
+          Volver
+        </Button>
+      </Stack>
       <ReporteForm
         defaultValues={{
           clienteId: reporte.clienteId,

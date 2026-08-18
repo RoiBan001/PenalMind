@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: '/jurisprudencia', label: 'Jurisprudencia' },
   { href: '/ia', label: 'Chat IA' },
   { href: '/reportes', label: 'Reportes' },
+  { href: '/personas', label: 'Personas', adminOnly: true },
   { href: '/usuarios', label: 'Usuarios', adminOnly: true },
 ];
 

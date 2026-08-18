@@ -10,3 +10,8 @@ export function canWrite(roles: string[]): boolean {
 export function canDelete(roles: string[]): boolean {
   return roles.some((role) => DELETE_ROLES.includes(role));
 }
+
+// El modulo de Personas/Usuarios es admin-only en el backend (PersonasController/UsuariosController).
+export function isAdmin(roles: string[]): boolean {
+  return roles.includes('admin');
+}

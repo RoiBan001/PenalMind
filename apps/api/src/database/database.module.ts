@@ -3,6 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Cliente } from '../clientes/entities/cliente.entity';
 import { Reporte } from '../reportes/entities/reporte.entity';
+import { Persona } from '../personas/entities/persona.entity';
+import { Usuario } from '../usuarios/entities/usuario.entity';
 
 @Module({
   imports: [
@@ -16,7 +18,7 @@ import { Reporte } from '../reportes/entities/reporte.entity';
         username: config.getOrThrow<string>('DB_USERNAME'),
         password: config.getOrThrow<string>('DB_PASSWORD'),
         database: config.getOrThrow<string>('DB_NAME'),
-        entities: [Cliente, Reporte],
+        entities: [Cliente, Reporte, Persona, Usuario],
         synchronize: false,
         migrationsRun: false,
       }),
