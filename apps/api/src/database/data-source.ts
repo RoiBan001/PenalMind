@@ -9,6 +9,7 @@ import { Expediente } from '../expedientes/entities/expediente.entity';
 import { Actuacion } from '../expedientes/entities/actuacion.entity';
 import { Documento } from '../documentos/entities/documento.entity';
 import { DocumentoVersion } from '../documentos/entities/documento-version.entity';
+import { Jurisprudencia } from '../jurisprudencia/entities/jurisprudencia.entity';
 
 config();
 
@@ -28,6 +29,7 @@ export const AppDataSource = new DataSource({
     Actuacion,
     Documento,
     DocumentoVersion,
+    Jurisprudencia,
   ],
   migrations: ['src/database/migrations/*.ts'],
   synchronize: false,

@@ -3,6 +3,7 @@ import { EstadoReporte, TipoReporte } from './reporte';
 import { EstadoExpediente, EtapaProcesal } from './expediente';
 import { TipoActuacion } from './actuacion';
 import { EstadoOcr } from './documento';
+import { FuenteJurisprudencia, TipoJurisprudencia } from './jurisprudencia';
 
 export const TIPO_DOCUMENTO_LABELS: Record<TipoDocumento, string> = {
   [TipoDocumento.CC]: 'Cédula de ciudadanía',
@@ -68,4 +69,18 @@ export const ESTADO_OCR_LABELS: Record<EstadoOcr, string> = {
   [EstadoOcr.COMPLETADO]: 'Texto extraído',
   [EstadoOcr.SIN_TEXTO]: 'Sin texto (escaneado)',
   [EstadoOcr.FALLIDO]: 'Falló la extracción',
+};
+
+export const TIPO_JURISPRUDENCIA_LABELS: Record<TipoJurisprudencia, string> = {
+  [TipoJurisprudencia.SENTENCIA_CASACION_PENAL]: 'Sentencia de casación penal',
+  [TipoJurisprudencia.SENTENCIA_CONSTITUCIONAL]: 'Sentencia constitucional',
+  [TipoJurisprudencia.SENTENCIA_TRIBUNAL]: 'Sentencia de tribunal',
+  [TipoJurisprudencia.LEY]: 'Ley',
+  [TipoJurisprudencia.DECRETO]: 'Decreto',
+  [TipoJurisprudencia.OTRO]: 'Otro',
+};
+
+export const FUENTE_JURISPRUDENCIA_LABELS: Record<FuenteJurisprudencia, string> = {
+  [FuenteJurisprudencia.MANUAL]: 'Manual',
+  [FuenteJurisprudencia.DATOS_GOV_CO]: 'datos.gov.co',
 };

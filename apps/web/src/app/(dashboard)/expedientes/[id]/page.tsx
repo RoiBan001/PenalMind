@@ -19,6 +19,7 @@ import { useReportesQuery } from '@/hooks/use-reportes';
 import { canDelete, canWrite } from '@/lib/permissions';
 import { ExpedienteFicha } from '@/components/expedientes/expediente-ficha';
 import { ActuacionesSection } from '@/components/expedientes/actuaciones-section';
+import { AnalisisIaSection } from '@/components/expedientes/analisis-ia-section';
 import { DocumentosSection } from '@/components/documentos/documentos-section';
 import { ESTADO_REPORTE_LABELS, TIPO_REPORTE_LABELS } from '@/types/labels';
 
@@ -132,6 +133,8 @@ export default function ExpedienteDetallePage({
       <ActuacionesSection expedienteId={id} canContribute={canWrite(roles)} />
 
       <DocumentosSection expedienteId={id} canContribute={canWrite(roles)} />
+
+      <AnalisisIaSection expedienteId={id} canContribute={canWrite(roles)} />
 
       <Box sx={{ mt: 5 }}>
         <Stack
