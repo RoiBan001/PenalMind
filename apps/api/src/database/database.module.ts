@@ -9,6 +9,7 @@ import { Expediente } from '../expedientes/entities/expediente.entity';
 import { Actuacion } from '../expedientes/entities/actuacion.entity';
 import { Documento } from '../documentos/entities/documento.entity';
 import { DocumentoVersion } from '../documentos/entities/documento-version.entity';
+import { Jurisprudencia } from '../jurisprudencia/entities/jurisprudencia.entity';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { DocumentoVersion } from '../documentos/entities/documento-version.entit
           Actuacion,
           Documento,
           DocumentoVersion,
+          Jurisprudencia,
         ],
         synchronize: false,
         migrationsRun: false,

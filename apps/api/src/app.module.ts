@@ -10,6 +10,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
 import { ExpedientesModule } from './expedientes/expedientes.module';
 import { ReportesModule } from './reportes/reportes.module';
 import { DocumentosModule } from './documentos/documentos.module';
+import { JurisprudenciaModule } from './jurisprudencia/jurisprudencia.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { DocumentosModule } from './documentos/documentos.module';
     ExpedientesModule,
     ReportesModule,
     DocumentosModule,
+    JurisprudenciaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

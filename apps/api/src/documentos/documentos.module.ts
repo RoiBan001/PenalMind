@@ -18,5 +18,6 @@ import { DocumentoController } from './documento.controller';
   ],
   controllers: [DocumentosController, DocumentoController],
   providers: [DocumentosService, StorageService, OcrService],
+  exports: [StorageService, OcrService, DocumentosService],
 })
 export class DocumentosModule {}
