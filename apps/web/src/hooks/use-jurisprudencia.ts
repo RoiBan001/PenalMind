@@ -3,9 +3,9 @@ import {
   buscarJurisprudencia,
   createJurisprudencia,
   deleteJurisprudencia,
+  getHistorialJurisprudencia,
   getJurisprudencia,
   getJurisprudencias,
-  reintentarEmbeddings,
   sincronizarJurisprudencia,
   updateJurisprudencia,
   type JurisprudenciaPayload,
@@ -13,6 +13,15 @@ import {
 
 const jurisprudenciasKey = ['jurisprudencia'] as const;
 const jurisprudenciaKey = (id: string) => ['jurisprudencia', id] as const;
+const historialKey = (id: string) => ['jurisprudencia', id, 'historial'] as const;
+
+export function useHistorialJurisprudenciaQuery(id: string) {
+  return useQuery({
+    queryKey: historialKey(id),
+    queryFn: () => getHistorialJurisprudencia(id),
+    enabled: Boolean(id),
+  });
+}
 
 export function useJurisprudenciasQuery(query: string) {
   return useQuery({
@@ -70,16 +79,6 @@ export function useSincronizarJurisprudencia() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: sincronizarJurisprudencia,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: jurisprudenciasKey });
-    },
-  });
-}
-
-export function useReintentarEmbeddings() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: reintentarEmbeddings,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: jurisprudenciasKey });
     },

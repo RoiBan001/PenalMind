@@ -22,7 +22,6 @@ import {
 import { useSession } from '@/hooks/use-session';
 import {
   useJurisprudenciasQuery,
-  useReintentarEmbeddings,
   useSincronizarJurisprudencia,
 } from '@/hooks/use-jurisprudencia';
 import { canWrite, isAdmin } from '@/lib/permissions';
@@ -34,7 +33,6 @@ export default function JurisprudenciaPage() {
   const [query, setQuery] = useState('');
   const { data: jurisprudencias, isLoading, isError } = useJurisprudenciasQuery(query);
   const sincronizar = useSincronizarJurisprudencia();
-  const reintentar = useReintentarEmbeddings();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -63,7 +61,7 @@ export default function JurisprudenciaPage() {
                 try {
                   const resultado = await sincronizar.mutateAsync();
                   setStatusMessage(
-                    `Sincronización completa: ${resultado.corteConstitucional} de Corte Constitucional, ${resultado.suinJuriscol} de SUIN Juriscol.`,
+                    `Sincronización completa: ${resultado.corteConstitucional} de Corte Constitucional, ${resultado.suinJuriscol} de SUIN Juriscol, ${resultado.casacionPenal} de Casación Penal.`,
                   );
                 } catch (error) {
                   setErrorMessage(
@@ -76,31 +74,6 @@ export default function JurisprudenciaPage() {
               }}
             >
               {sincronizar.isPending ? 'Sincronizando...' : 'Sincronizar'}
-            </Button>
-          )}
-          {isAdmin(roles) && (
-            <Button
-              variant="outlined"
-              disabled={reintentar.isPending}
-              onClick={async () => {
-                setStatusMessage(null);
-                setErrorMessage(null);
-                try {
-                  const resultado = await reintentar.mutateAsync();
-                  setStatusMessage(
-                    `Se reintentaron ${resultado.reintentadas} embeddings pendientes.`,
-                  );
-                } catch (error) {
-                  setErrorMessage(
-                    isAxiosError(error)
-                      ? (error.response?.data?.message ??
-                          'No se pudieron reintentar los embeddings.')
-                      : 'No se pudieron reintentar los embeddings.',
-                  );
-                }
-              }}
-            >
-              {reintentar.isPending ? 'Reintentando...' : 'Reintentar embeddings'}
             </Button>
           )}
           {canWrite(roles) && (
