@@ -18,13 +18,14 @@ export enum TipoJurisprudencia {
 export enum FuenteJurisprudencia {
   MANUAL = 'MANUAL',
   DATOS_GOV_CO = 'DATOS_GOV_CO',
+  CORTE_SUPREMA_BOLETIN = 'CORTE_SUPREMA_BOLETIN',
 }
 
-// El campo "embedding" (vector de Postgres/pgvector) NO se declara aqui como
-// @Column: TypeORM no tiene soporte nativo para el tipo "vector", asi que se
-// administra por SQL crudo en JurisprudenciaService (ver toVectorLiteral /
-// las consultas de busqueda semantica). La columna existe en la tabla real
-// (ver la migracion), solo no forma parte del mapeo de la entidad.
+// La columna "busqueda" (tsvector generado por Postgres para la busqueda de
+// texto completo) NO se declara aqui como @Column: Postgres la calcula sola
+// y solo se usa por SQL crudo en JurisprudenciaService.buscarPorTexto. Asi
+// tampoco viaja en las respuestas del API. Ver la migracion
+// ReemplazarEmbeddingsPorBusquedaTexto.
 @Entity('jurisprudencias')
 export class Jurisprudencia {
   @PrimaryGeneratedColumn('uuid')
@@ -47,6 +48,12 @@ export class Jurisprudencia {
 
   @Column({ length: 255, nullable: true })
   tema?: string;
+
+  // Solo aplica a LEY/DECRETO (fuente SUIN Juriscol): "Vigente"/"No vigente" tal
+  // como lo reporta el dataset. Se guarda para poder detectar cambios en
+  // corridas posteriores del job de sincronizacion (ver IngestaDatosGovService).
+  @Column({ length: 50, nullable: true })
+  vigencia?: string;
 
   @Column({ type: 'text', nullable: true })
   resumen?: string;

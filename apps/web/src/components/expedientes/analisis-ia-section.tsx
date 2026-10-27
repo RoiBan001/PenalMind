@@ -134,7 +134,7 @@ export function AnalisisIaSection({
                       </Typography>
                     </Box>
                     <Chip
-                      label={`${Math.round((1 - precedente.distancia) * 100)}% similar`}
+                      label={`${Math.round((1 - precedente.distancia) * 100)}% relevante`}
                       size="small"
                     />
                   </ListItemButton>

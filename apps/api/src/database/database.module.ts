@@ -10,6 +10,8 @@ import { Actuacion } from '../expedientes/entities/actuacion.entity';
 import { Documento } from '../documentos/entities/documento.entity';
 import { DocumentoVersion } from '../documentos/entities/documento-version.entity';
 import { Jurisprudencia } from '../jurisprudencia/entities/jurisprudencia.entity';
+import { JurisprudenciaCambio } from '../jurisprudencia/entities/jurisprudencia-cambio.entity';
+import { ChatMensaje } from '../jurisprudencia/entities/chat-mensaje.entity';
 
 @Module({
   imports: [
@@ -33,6 +35,8 @@ import { Jurisprudencia } from '../jurisprudencia/entities/jurisprudencia.entity
           Documento,
           DocumentoVersion,
           Jurisprudencia,
+          JurisprudenciaCambio,
+          ChatMensaje,
         ],
         synchronize: false,
         migrationsRun: false,

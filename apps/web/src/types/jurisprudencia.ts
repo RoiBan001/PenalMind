@@ -10,6 +10,7 @@ export enum TipoJurisprudencia {
 export enum FuenteJurisprudencia {
   MANUAL = 'MANUAL',
   DATOS_GOV_CO = 'DATOS_GOV_CO',
+  CORTE_SUPREMA_BOLETIN = 'CORTE_SUPREMA_BOLETIN',
 }
 
 export interface Jurisprudencia {
@@ -20,6 +21,7 @@ export interface Jurisprudencia {
   fecha?: string;
   magistradoPonente?: string;
   tema?: string;
+  vigencia?: string;
   resumen?: string;
   textoCompleto?: string;
   fuenteUrl?: string;
@@ -33,4 +35,11 @@ export interface Jurisprudencia {
 
 export interface JurisprudenciaConDistancia extends Jurisprudencia {
   distancia: number;
+}
+
+export interface JurisprudenciaCambio {
+  id: string;
+  jurisprudenciaId: string;
+  descripcion: string;
+  detectadoEn: string;
 }

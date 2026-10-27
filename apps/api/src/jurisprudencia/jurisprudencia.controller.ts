@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import type { AuthenticatedUser } from '../auth/session.types';
 import { JurisprudenciaService } from './jurisprudencia.service';
 import { IngestaDatosGovService } from './ingesta-datosgov.service';
+import { IngestaCasacionPenalService } from './ingesta-casacion-penal.service';
 import { CreateJurisprudenciaDto } from './dto/create-jurisprudencia.dto';
 import { UpdateJurisprudenciaDto } from './dto/update-jurisprudencia.dto';
 
@@ -35,6 +36,7 @@ export class JurisprudenciaController {
   constructor(
     private readonly jurisprudenciaService: JurisprudenciaService,
     private readonly ingestaService: IngestaDatosGovService,
+    private readonly ingestaCasacionPenalService: IngestaCasacionPenalService,
   ) {}
 
   @Get()
@@ -54,22 +56,22 @@ export class JurisprudenciaController {
 
   @Post('sincronizar')
   @Roles(Role.ADMIN)
-  sincronizar() {
-    return this.ingestaService.sincronizarTodo();
-  }
-
-  @Post('reintentar-embeddings')
-  @Roles(Role.ADMIN)
-  async reintentarEmbeddings() {
-    const reintentadas =
-      await this.ingestaService.reintentarEmbeddingsFaltantes();
-    return { reintentadas };
+  async sincronizar() {
+    const datosGov = await this.ingestaService.sincronizarTodo();
+    const casacionPenal = await this.ingestaCasacionPenalService.sincronizar();
+    return { ...datosGov, casacionPenal };
   }
 
   @Get(':id')
   @Roles(Role.ADMIN, Role.ABOGADO, Role.ASISTENTE)
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.jurisprudenciaService.findOne(id);
+  }
+
+  @Get(':id/historial')
+  @Roles(Role.ADMIN, Role.ABOGADO, Role.ASISTENTE)
+  obtenerHistorial(@Param('id', ParseUUIDPipe) id: string) {
+    return this.jurisprudenciaService.obtenerHistorial(id);
   }
 
   @Get(':id/descargar')

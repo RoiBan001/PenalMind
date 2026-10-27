@@ -3,7 +3,7 @@ import type { AuthenticatedUser } from '../auth/session.types';
 import { ExpedientesService } from '../expedientes/expedientes.service';
 import { DocumentosService } from '../documentos/documentos.service';
 import { JurisprudenciaService } from './jurisprudencia.service';
-import { GroqService } from './groq.service';
+import { ClaudeService } from './claude.service';
 import type { JurisprudenciaConDistancia } from './jurisprudencia.service';
 
 export interface ResultadoAnalisis {
@@ -21,7 +21,7 @@ export class AnalisisService {
     private readonly expedientesService: ExpedientesService,
     private readonly documentosService: DocumentosService,
     private readonly jurisprudenciaService: JurisprudenciaService,
-    private readonly groqService: GroqService,
+    private readonly claudeService: ClaudeService,
   ) {}
 
   async analizarExpediente(
@@ -46,14 +46,14 @@ export class AnalisisService {
     }
 
     const { hechos, tipificacionPenal } =
-      await this.groqService.extraerHechos(textos);
+      await this.claudeService.extraerHechos(textos);
 
     const precedentes = await this.jurisprudenciaService.buscarSemantico(
       `${hechos}\n${tipificacionPenal}`,
       CANTIDAD_PRECEDENTES,
     );
 
-    const informe = await this.groqService.generarInformeComparativo(
+    const informe = await this.claudeService.generarInformeComparativo(
       hechos,
       tipificacionPenal,
       precedentes,

@@ -1,6 +1,7 @@
 import { apiClient } from '@/lib/api-client';
 import type {
   Jurisprudencia,
+  JurisprudenciaCambio,
   JurisprudenciaConDistancia,
 } from '@/types/jurisprudencia';
 import type { JurisprudenciaFormValues } from '@/schemas/jurisprudencia.schema';
@@ -10,6 +11,7 @@ export type JurisprudenciaPayload = Partial<JurisprudenciaFormValues>;
 export interface ResultadoSincronizacion {
   corteConstitucional: number;
   suinJuriscol: number;
+  casacionPenal: number;
 }
 
 export function getJurisprudencias(): Promise<Jurisprudencia[]> {
@@ -55,6 +57,12 @@ export function deleteJurisprudencia(id: string): Promise<void> {
   return apiClient.delete(`/jurisprudencia/${id}`).then(() => undefined);
 }
 
+export function getHistorialJurisprudencia(
+  id: string,
+): Promise<JurisprudenciaCambio[]> {
+  return apiClient.get(`/jurisprudencia/${id}/historial`).then((res) => res.data);
+}
+
 export function getDownloadUrl(id: string): Promise<string> {
   return apiClient
     .get(`/jurisprudencia/${id}/descargar`)
@@ -63,10 +71,4 @@ export function getDownloadUrl(id: string): Promise<string> {
 
 export function sincronizarJurisprudencia(): Promise<ResultadoSincronizacion> {
   return apiClient.post('/jurisprudencia/sincronizar').then((res) => res.data);
-}
-
-export function reintentarEmbeddings(): Promise<{ reintentadas: number }> {
-  return apiClient
-    .post('/jurisprudencia/reintentar-embeddings')
-    .then((res) => res.data);
 }

@@ -14,9 +14,14 @@ import {
   Typography,
 } from '@mui/material';
 import { useSession } from '@/hooks/use-session';
-import { useDeleteJurisprudencia, useJurisprudenciaQuery } from '@/hooks/use-jurisprudencia';
+import {
+  useDeleteJurisprudencia,
+  useHistorialJurisprudenciaQuery,
+  useJurisprudenciaQuery,
+} from '@/hooks/use-jurisprudencia';
 import { getDownloadUrl } from '@/lib/api/jurisprudencia';
 import { canDelete, canWrite } from '@/lib/permissions';
+import { formatFechaLarga } from '@/lib/format';
 import { FUENTE_JURISPRUDENCIA_LABELS, TIPO_JURISPRUDENCIA_LABELS } from '@/types/labels';
 
 function Field({ label, value }: { label: string; value?: string | null }) {
@@ -39,6 +44,7 @@ export default function JurisprudenciaDetallePage({
   const router = useRouter();
   const { roles } = useSession();
   const { data: jurisprudencia, isLoading, isError } = useJurisprudenciaQuery(id);
+  const { data: historial } = useHistorialJurisprudenciaQuery(id);
   const deleteJurisprudencia = useDeleteJurisprudencia();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -156,6 +162,9 @@ export default function JurisprudenciaDetallePage({
           <Field label="Fecha" value={jurisprudencia.fecha} />
           <Field label="Magistrado ponente" value={jurisprudencia.magistradoPonente} />
           <Field label="Tema" value={jurisprudencia.tema} />
+          {jurisprudencia.vigencia && (
+            <Field label="Vigencia" value={jurisprudencia.vigencia} />
+          )}
           <Field label="URL de la fuente" value={jurisprudencia.fuenteUrl} />
         </Box>
       </Paper>
@@ -182,6 +191,30 @@ export default function JurisprudenciaDetallePage({
             <Typography sx={{ whiteSpace: 'pre-wrap' }}>
               {jurisprudencia.textoCompleto}
             </Typography>
+          </Paper>
+        </Box>
+      )}
+
+      {historial && historial.length > 0 && (
+        <Box sx={{ mt: 5 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+            Historial de cambios
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Cambios detectados automáticamente por el job de sincronización
+            periódica.
+          </Typography>
+          <Paper variant="outlined">
+            <Stack divider={<Box sx={{ borderBottom: 1, borderColor: 'divider' }} />}>
+              {historial.map((cambio) => (
+                <Box key={cambio.id} sx={{ p: 2 }}>
+                  <Typography variant="body2">
+                    <strong>{formatFechaLarga(cambio.detectadoEn)}:</strong>{' '}
+                    {cambio.descripcion}
+                  </Typography>
+                </Box>
+              ))}
+            </Stack>
           </Paper>
         </Box>
       )}

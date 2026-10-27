@@ -1,20 +1,29 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import type { AuthenticatedUser } from '../auth/session.types';
 import { OcrService } from '../documentos/ocr.service';
 import { StorageService } from '../documentos/storage.service';
-import { VoyageService } from './voyage.service';
+import { ClaudeService } from './claude.service';
 import {
   FuenteJurisprudencia,
   Jurisprudencia,
 } from './entities/jurisprudencia.entity';
+import { JurisprudenciaCambio } from './entities/jurisprudencia-cambio.entity';
 import { CreateJurisprudenciaDto } from './dto/create-jurisprudencia.dto';
 import { UpdateJurisprudenciaDto } from './dto/update-jurisprudencia.dto';
 
+// "distancia" = 1 - relevancia (0 = totalmente relevante). Se conserva el
+// nombre de cuando la busqueda era por embeddings para no romper el frontend
+// ni las fuentes ya guardadas en mensajes de chat anteriores.
 export interface JurisprudenciaConDistancia extends Jurisprudencia {
   distancia: number;
 }
+
+// Cuantos resultados de la busqueda de texto se le pasan a Claude para que
+// elija: suficientes para no perder precedentes relevantes, pocos para que
+// la seleccion siga costando fracciones de centavo.
+const CANDIDATOS_PARA_SELECCION = 30;
 
 @Injectable()
 export class JurisprudenciaService {
@@ -23,7 +32,9 @@ export class JurisprudenciaService {
   constructor(
     @InjectRepository(Jurisprudencia)
     private readonly jurisprudenciaRepository: Repository<Jurisprudencia>,
-    private readonly voyageService: VoyageService,
+    @InjectRepository(JurisprudenciaCambio)
+    private readonly cambiosRepository: Repository<JurisprudenciaCambio>,
+    private readonly claudeService: ClaudeService,
     private readonly ocrService: OcrService,
     private readonly storageService: StorageService,
   ) {}
@@ -73,9 +84,7 @@ export class JurisprudenciaService {
       creadoPorSub: author.sub,
       creadoPorNombre: author.name ?? author.username,
     });
-    const guardada = await this.jurisprudenciaRepository.save(jurisprudencia);
-    await this.actualizarEmbedding(guardada);
-    return guardada;
+    return this.jurisprudenciaRepository.save(jurisprudencia);
   }
 
   async update(
@@ -83,13 +92,8 @@ export class JurisprudenciaService {
     dto: UpdateJurisprudenciaDto,
   ): Promise<Jurisprudencia> {
     const jurisprudencia = await this.findOne(id);
-    const cambioTexto = Boolean(dto.tema || dto.resumen || dto.textoCompleto);
     Object.assign(jurisprudencia, dto);
-    const guardada = await this.jurisprudenciaRepository.save(jurisprudencia);
-    if (cambioTexto) {
-      await this.actualizarEmbedding(guardada);
-    }
-    return guardada;
+    return this.jurisprudenciaRepository.save(jurisprudencia);
   }
 
   async remove(id: string): Promise<void> {
@@ -108,45 +112,82 @@ export class JurisprudenciaService {
     return this.storageService.getDownloadUrl(jurisprudencia.storageKey);
   }
 
+  async obtenerHistorial(id: string): Promise<JurisprudenciaCambio[]> {
+    await this.findOne(id);
+    return this.cambiosRepository.find({
+      where: { jurisprudenciaId: id },
+      order: { detectadoEn: 'DESC' },
+    });
+  }
+
+  // Busqueda en tres pasos, toda con Claude + Postgres (sin embeddings):
+  // 1) Claude traduce la consulta a terminos juridicos, 2) la busqueda de
+  // texto completo en español de Postgres trae candidatos, 3) Claude elige
+  // los realmente relevantes. Si Claude falla en el paso 1 o 3, se degrada a
+  // solo texto completo en vez de fallar la consulta entera.
   async buscarSemantico(
     query: string,
     limit = 10,
   ): Promise<JurisprudenciaConDistancia[]> {
-    const [embedding] = await this.voyageService.embed([query], 'query');
-    const vectorLiteral = this.voyageService.toVectorLiteral(embedding);
-    return this.jurisprudenciaRepository.query(
-      `SELECT *, (embedding <=> $1) AS distancia
-       FROM jurisprudencias
-       WHERE embedding IS NOT NULL
-       ORDER BY embedding <=> $1
-       LIMIT $2`,
-      [vectorLiteral, limit],
-    );
-  }
+    let terminos: string[] = [];
+    try {
+      terminos = await this.claudeService.expandirConsulta(query);
+    } catch (error) {
+      this.logger.warn(`No se pudo expandir la consulta con Claude: ${error}`);
+    }
 
-  private async actualizarEmbedding(
-    jurisprudencia: Jurisprudencia,
-  ): Promise<void> {
-    const texto = [
-      jurisprudencia.tema,
-      jurisprudencia.resumen,
-      jurisprudencia.textoCompleto,
-    ]
-      .filter(Boolean)
-      .join('\n\n')
-      .trim();
-    if (!texto) return;
+    const candidatos = await this.buscarPorTexto(
+      [query, ...terminos],
+      CANDIDATOS_PARA_SELECCION,
+    );
+    if (candidatos.length === 0) return [];
 
     try {
-      const [embedding] = await this.voyageService.embed([texto], 'document');
-      await this.jurisprudenciaRepository.query(
-        `UPDATE jurisprudencias SET embedding = $1 WHERE id = $2`,
-        [this.voyageService.toVectorLiteral(embedding), jurisprudencia.id],
+      const seleccion = await this.claudeService.seleccionarRelevantes(
+        query,
+        candidatos,
+        limit,
       );
+      return seleccion.map(({ indice, relevancia }) => ({
+        ...candidatos[indice],
+        distancia: 1 - relevancia / 100,
+      }));
     } catch (error) {
-      this.logger.error(
-        `No se pudo generar el embedding para ${jurisprudencia.identificador}: ${error}`,
-      );
+      this.logger.warn(`No se pudo seleccionar con Claude: ${error}`);
+      return candidatos.slice(0, limit).map((c) => ({ ...c, distancia: 1 }));
     }
+  }
+
+  // Cada termino se convierte con websearch_to_tsquery (seguro ante
+  // cualquier texto de entrada) y se combinan con OR: basta con que una
+  // jurisprudencia coincida con uno de los terminos para ser candidata, y
+  // ts_rank_cd ordena primero las que coinciden con mas.
+  private async buscarPorTexto(
+    terminos: string[],
+    limite: number,
+  ): Promise<Jurisprudencia[]> {
+    const consulta = terminos
+      .map((_, i) => `websearch_to_tsquery('spanish', $${i + 1})`)
+      .join(' || ');
+    const filas: { id: string }[] = await this.jurisprudenciaRepository.query(
+      `SELECT j.id
+       FROM jurisprudencias j, (SELECT ${consulta} AS q) c
+       WHERE j.busqueda @@ c.q
+       ORDER BY ts_rank_cd(j.busqueda, c.q) DESC
+       LIMIT $${terminos.length + 1}`,
+      [...terminos, limite],
+    );
+    if (filas.length === 0) return [];
+
+    const porId = new Map(
+      (
+        await this.jurisprudenciaRepository.findBy({
+          id: In(filas.map((f) => f.id)),
+        })
+      ).map((j) => [j.id, j]),
+    );
+    return filas
+      .map((f) => porId.get(f.id))
+      .filter((j): j is Jurisprudencia => Boolean(j));
   }
 }

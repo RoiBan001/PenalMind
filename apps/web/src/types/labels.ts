@@ -83,4 +83,5 @@ export const TIPO_JURISPRUDENCIA_LABELS: Record<TipoJurisprudencia, string> = {
 export const FUENTE_JURISPRUDENCIA_LABELS: Record<FuenteJurisprudencia, string> = {
   [FuenteJurisprudencia.MANUAL]: 'Manual',
   [FuenteJurisprudencia.DATOS_GOV_CO]: 'datos.gov.co',
+  [FuenteJurisprudencia.CORTE_SUPREMA_BOLETIN]: 'Boletín Corte Suprema',
 };

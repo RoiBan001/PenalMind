@@ -10,6 +10,8 @@ import { Actuacion } from '../expedientes/entities/actuacion.entity';
 import { Documento } from '../documentos/entities/documento.entity';
 import { DocumentoVersion } from '../documentos/entities/documento-version.entity';
 import { Jurisprudencia } from '../jurisprudencia/entities/jurisprudencia.entity';
+import { JurisprudenciaCambio } from '../jurisprudencia/entities/jurisprudencia-cambio.entity';
+import { ChatMensaje } from '../jurisprudencia/entities/chat-mensaje.entity';
 
 config();
 
@@ -30,6 +32,8 @@ export const AppDataSource = new DataSource({
     Documento,
     DocumentoVersion,
     Jurisprudencia,
+    JurisprudenciaCambio,
+    ChatMensaje,
   ],
   migrations: ['src/database/migrations/*.ts'],
   synchronize: false,
