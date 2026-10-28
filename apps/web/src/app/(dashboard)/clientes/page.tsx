@@ -1,113 +1,59 @@
 'use client';
 
-import Link from 'next/link';
-import {
-  Box,
-  Button,
-  Chip,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+import { Button } from '@mui/material';
+import AddOutlined from '@mui/icons-material/AddOutlined';
+import { Etiqueta } from '@penalmind/ui';
 import { useSession } from '@/hooks/use-session';
 import { useClientesQuery } from '@/hooks/use-clientes';
 import { canWrite } from '@/lib/permissions';
-import { EstadoCliente } from '@/types/cliente';
-import { ESTADO_CLIENTE_LABELS, TIPO_DOCUMENTO_LABELS } from '@/types/labels';
+import { TONO_ESTADO_CLIENTE } from '@/lib/estados';
+import { Listado } from '@/components/common/listado';
+import { ESTADO_CLIENTE_LABELS } from '@/types/labels';
 
 export default function ClientesPage() {
   const { roles } = useSession();
-  const { data: clientes, isLoading, isError } = useClientesQuery();
+  const { data: clientes, isLoading, isError, refetch } = useClientesQuery();
+  const nuevo = canWrite(roles) && (
+    <Button href="/clientes/nuevo" variant="contained" startIcon={<AddOutlined />}>
+      Nuevo cliente
+    </Button>
+  );
 
   return (
-    <Box>
-      <Box
-        sx={{
-          mb: 3,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          Clientes
-        </Typography>
-        {canWrite(roles) && (
-          <Button component={Link} href="/clientes/nuevo" variant="contained">
-            Nuevo cliente
-          </Button>
-        )}
-      </Box>
-
-      {isLoading && (
-        <Typography color="text.secondary">Cargando clientes...</Typography>
-      )}
-      {isError && (
-        <Typography color="error">
-          No se pudieron cargar los clientes.
-        </Typography>
-      )}
-      {clientes && clientes.length === 0 && (
-        <Typography color="text.secondary">
-          Todavía no hay clientes registrados.
-        </Typography>
-      )}
-
-      {clientes && clientes.length > 0 && (
-        <TableContainer component={Paper} variant="outlined">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nombre</TableCell>
-                <TableCell>Documento</TableCell>
-                <TableCell>Ciudad</TableCell>
-                <TableCell>Estado</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {clientes.map((cliente) => (
-                <TableRow key={cliente.id} hover>
-                  <TableCell>
-                    <Typography
-                      component={Link}
-                      href={`/clientes/${cliente.id}`}
-                      color="text.primary"
-                      sx={{
-                        fontWeight: 500,
-                        textDecoration: 'none',
-                        '&:hover': { textDecoration: 'underline' },
-                      }}
-                    >
-                      {cliente.nombres} {cliente.apellidos}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    {TIPO_DOCUMENTO_LABELS[cliente.tipoDocumento]} ·{' '}
-                    {cliente.numeroDocumento}
-                  </TableCell>
-                  <TableCell>{cliente.ciudad || '—'}</TableCell>
-                  <TableCell>
-                    <Chip
-                      label={ESTADO_CLIENTE_LABELS[cliente.estado]}
-                      size="small"
-                      color={
-                        cliente.estado === EstadoCliente.ACTIVO
-                          ? 'success'
-                          : 'default'
-                      }
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
-    </Box>
+    <Listado
+      titulo="Clientes"
+      descripcion="Personas a las que representa la firma."
+      acciones={nuevo}
+      datos={clientes}
+      cargando={isLoading}
+      error={isError}
+      onReintentar={() => refetch()}
+      obtenerClave={(c) => c.id}
+      obtenerHref={(c) => `/clientes/${c.id}`}
+      textoBusqueda={(c) => `${c.nombres} ${c.apellidos} ${c.numeroDocumento} ${c.ciudad ?? ''}`}
+      etiquetaBusqueda="Filtrar por nombre, documento o ciudad"
+      vacio={{
+        titulo: 'Aún no hay clientes',
+        descripcion: 'Registra a tu primer cliente para abrirle expedientes.',
+        accion: nuevo,
+      }}
+      columnas={[
+        { clave: 'nombre', encabezado: 'Nombre', principal: true, celda: (c) => `${c.nombres} ${c.apellidos}` },
+        {
+          clave: 'documento',
+          encabezado: 'Documento',
+          esencial: true,
+          numerica: true,
+          celda: (c) => `${c.tipoDocumento} ${c.numeroDocumento}`,
+        },
+        { clave: 'ciudad', encabezado: 'Ciudad', esencial: true, celda: (c) => c.ciudad || '—' },
+        { clave: 'telefono', encabezado: 'Teléfono', numerica: true, celda: (c) => c.telefono || '—' },
+        {
+          clave: 'estado',
+          encabezado: 'Estado',
+          celda: (c) => <Etiqueta tono={TONO_ESTADO_CLIENTE[c.estado]}>{ESTADO_CLIENTE_LABELS[c.estado]}</Etiqueta>,
+        },
+      ]}
+    />
   );
 }
