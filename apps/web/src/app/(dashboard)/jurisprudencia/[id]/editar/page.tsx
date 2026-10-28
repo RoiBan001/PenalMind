@@ -3,7 +3,8 @@
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { CargandoDetalle, ErrorCarga, PageHeader } from '@penalmind/ui';
 import { JurisprudenciaForm } from '@/components/jurisprudencia/jurisprudencia-form';
 import {
   useJurisprudenciaQuery,
@@ -21,15 +22,13 @@ export default function EditarJurisprudenciaPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const { data: jurisprudencia, isLoading, isError } = useJurisprudenciaQuery(id);
+  const { data: jurisprudencia, isLoading, isError, refetch } = useJurisprudenciaQuery(id);
   const updateJurisprudencia = useUpdateJurisprudencia(id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando jurisprudencia...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando jurisprudencia…" />;
   if (isError || !jurisprudencia) {
-    return <Typography color="error">No se encontró la jurisprudencia.</Typography>;
+    return <ErrorCarga titulo="No se pudo cargar la jurisprudencia." onReintentar={() => refetch()} />;
   }
 
   const defaultValues: JurisprudenciaFormValues = {
@@ -46,10 +45,12 @@ export default function EditarJurisprudenciaPage({
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
-        Editar jurisprudencia
-      </Typography>
+      <PageHeader
+        migas={[{ label: 'Jurisprudencia', href: '/jurisprudencia' }, { label: jurisprudencia.identificador, href: `/jurisprudencia/${id}` }, { label: 'Editar' }]}
+        titulo={`Editar ${jurisprudencia.identificador}`}
+      />
       <JurisprudenciaForm
+        cancelarHref={`/jurisprudencia/${id}`}
         defaultValues={defaultValues}
         submitLabel="Guardar cambios"
         isSubmitting={updateJurisprudencia.isPending}

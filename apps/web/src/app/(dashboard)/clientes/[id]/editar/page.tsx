@@ -1,10 +1,10 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { CargandoDetalle, ErrorCarga, PageHeader } from '@penalmind/ui';
 import { useSession } from '@/hooks/use-session';
 import { useClienteQuery, useUpdateCliente } from '@/hooks/use-clientes';
 import { canWrite } from '@/lib/permissions';
@@ -18,7 +18,7 @@ export default function EditarClientePage({
   const { id } = use(params);
   const router = useRouter();
   const { roles } = useSession();
-  const { data: cliente, isLoading, isError } = useClienteQuery(id);
+  const { data: cliente, isLoading, isError, refetch } = useClienteQuery(id);
   const updateCliente = useUpdateCliente(id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -28,28 +28,25 @@ export default function EditarClientePage({
     }
   }, [isLoading, roles, id, router]);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando cliente...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando cliente…" />;
   if (isError || !cliente) {
-    return <Typography color="error">No se encontró el cliente.</Typography>;
+    return <ErrorCarga titulo="No se pudo cargar el cliente." onReintentar={() => refetch()} />;
   }
+
+  const nombre = `${cliente.nombres} ${cliente.apellidos}`;
 
   return (
     <Box>
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ mb: 3, justifyContent: 'space-between', alignItems: 'center' }}
-      >
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          Editar cliente
-        </Typography>
-        <Button component={Link} href={`/clientes/${id}`} variant="outlined">
-          Volver
-        </Button>
-      </Stack>
+      <PageHeader
+        migas={[
+          { label: 'Clientes', href: '/clientes' },
+          { label: nombre, href: `/clientes/${id}` },
+          { label: 'Editar' },
+        ]}
+        titulo={`Editar ${nombre}`}
+      />
       <ClienteForm
+        cancelarHref={`/clientes/${id}`}
         defaultValues={{
           tipoDocumento: cliente.tipoDocumento,
           numeroDocumento: cliente.numeroDocumento,

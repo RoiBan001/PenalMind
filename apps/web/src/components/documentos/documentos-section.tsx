@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -34,6 +34,7 @@ function UploadDialog({
   const [nombre, setNombre] = useState('');
   const [categoria, setCategoria] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const archivoRef = useRef<HTMLInputElement>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const reset = () => {
@@ -69,14 +70,15 @@ function UploadDialog({
           value={categoria}
           onChange={(e) => setCategoria(e.target.value)}
         />
-        <Button component="label" variant="outlined" startIcon={<UploadFileOutlined />}>
+        <input
+          ref={archivoRef}
+          type="file"
+          hidden
+          accept={ACCEPTED_FILE_TYPES}
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+        <Button variant="outlined" startIcon={<UploadFileOutlined />} onClick={() => archivoRef.current?.click()}>
           {file ? file.name : 'Elegir archivo'}
-          <input
-            type="file"
-            hidden
-            accept={ACCEPTED_FILE_TYPES}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
         </Button>
         <Typography variant="caption" color="text.secondary">
           PDF, Word o imágenes (jpg, png, webp), hasta 25&nbsp;MB. El texto se extrae automáticamente para el análisis con IA.

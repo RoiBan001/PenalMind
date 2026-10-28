@@ -18,9 +18,17 @@ export function SaltarContenido() {
         color: 'var(--pm-sobre-tinta)',
         fontWeight: 600,
         textDecoration: 'none',
-        transform: 'translateY(-200%)',
+        // Oculto con clip (no con transform) para que no asome al hacer
+        // scroll ni en capturas; vuelve a su caja al recibir foco.
+        clipPath: 'inset(50%)',
+        width: 1,
+        height: 1,
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
         '&:focus-visible': {
-          transform: 'none',
+          clipPath: 'none',
+          width: 'auto',
+          height: 'auto',
           outline: '2px solid var(--pm-foco)',
           outlineOffset: 2,
         },

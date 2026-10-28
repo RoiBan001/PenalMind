@@ -4,7 +4,7 @@ import { TipoJurisprudencia } from '@/types/jurisprudencia';
 export const jurisprudenciaSchema = z.object({
   tipo: z.enum(TipoJurisprudencia),
   corporacion: z.string().trim().max(255),
-  identificador: z.string().trim().min(1, 'Requerido').max(150),
+  identificador: z.string().trim().min(1, 'Escribe el identificador, como T-230/26 o Ley 599 de 2000.').max(150),
   fecha: z.string().trim(),
   magistradoPonente: z.string().trim().max(255),
   tema: z.string().trim().max(255),

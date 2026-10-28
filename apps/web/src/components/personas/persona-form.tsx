@@ -3,9 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import {
-  Alert,
   Box,
-  Button,
   MenuItem,
   Paper,
   TextField,
@@ -15,6 +13,7 @@ import {
   type PersonaFormValues,
 } from '@/schemas/persona.schema';
 import { Role, ROLE_LABELS } from '@/types/role';
+import { AccionesFormulario } from '@/components/common/acciones-formulario';
 
 interface PersonaFormProps {
   defaultValues: PersonaFormValues;
@@ -22,6 +21,7 @@ interface PersonaFormProps {
   submitLabel: string;
   isSubmitting: boolean;
   errorMessage?: string | null;
+  cancelarHref: string;
 }
 
 export function PersonaForm({
@@ -30,12 +30,13 @@ export function PersonaForm({
   submitLabel,
   isSubmitting,
   errorMessage,
+  cancelarHref,
 }: PersonaFormProps) {
   const {
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<PersonaFormValues>({
     resolver: zodResolver(personaSchema),
     defaultValues,
@@ -55,7 +56,9 @@ export function PersonaForm({
       >
         <TextField
           fullWidth
+          required
           label="Nombre"
+          autoComplete="off"
           {...register('nombre')}
           error={Boolean(errors.nombre)}
           helperText={errors.nombre?.message}
@@ -63,7 +66,9 @@ export function PersonaForm({
 
         <TextField
           fullWidth
+          required
           label="Apellido"
+          autoComplete="off"
           {...register('apellido')}
           error={Boolean(errors.apellido)}
           helperText={errors.apellido?.message}
@@ -71,14 +76,18 @@ export function PersonaForm({
 
         <TextField
           fullWidth
+          required
           type="email"
           label="Correo"
+          placeholder="nombre@firma.com"
+          autoComplete="off"
+          spellCheck={false}
           {...register('correo')}
           error={Boolean(errors.correo)}
           helperText={errors.correo?.message}
         />
 
-        <TextField fullWidth label="Teléfono" {...register('telefono')} />
+        <TextField fullWidth type="tel" label="Teléfono" autoComplete="off" {...register('telefono')} />
 
         <Controller
           name="rol"
@@ -88,7 +97,9 @@ export function PersonaForm({
               {...field}
               select
               fullWidth
+              required
               label="Rol"
+              helperText="Define qué puede hacer en la app: el asistente solo consulta."
               sx={{ gridColumn: { md: '1 / -1' } }}
             >
               {Object.values(Role).map((rol) => (
@@ -100,17 +111,13 @@ export function PersonaForm({
           )}
         />
 
-        {errorMessage && (
-          <Alert severity="error" sx={{ gridColumn: { md: '1 / -1' } }}>
-            {errorMessage}
-          </Alert>
-        )}
-
-        <Box sx={{ gridColumn: { md: '1 / -1' } }}>
-          <Button type="submit" variant="contained" disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando...' : submitLabel}
-          </Button>
-        </Box>
+        <AccionesFormulario
+          etiquetaEnviar={submitLabel}
+          enviando={isSubmitting}
+          hayCambios={isDirty}
+          cancelarHref={cancelarHref}
+          errorServidor={errorMessage}
+        />
       </Box>
     </Paper>
   );

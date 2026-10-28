@@ -1,10 +1,10 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { CargandoDetalle, ErrorCarga, PageHeader } from '@penalmind/ui';
 import { useSession } from '@/hooks/use-session';
 import { useReporteQuery, useUpdateReporte } from '@/hooks/use-reportes';
 import { canWrite } from '@/lib/permissions';
@@ -18,7 +18,7 @@ export default function EditarReportePage({
   const { id } = use(params);
   const router = useRouter();
   const { roles } = useSession();
-  const { data: reporte, isLoading, isError } = useReporteQuery(id);
+  const { data: reporte, isLoading, isError, refetch } = useReporteQuery(id);
   const updateReporte = useUpdateReporte(id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -28,28 +28,19 @@ export default function EditarReportePage({
     }
   }, [isLoading, roles, id, router]);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando reporte...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando reporte…" />;
   if (isError || !reporte) {
-    return <Typography color="error">No se encontró el reporte.</Typography>;
+    return <ErrorCarga titulo="No se pudo cargar el reporte." onReintentar={() => refetch()} />;
   }
 
   return (
     <Box>
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ mb: 3, justifyContent: 'space-between', alignItems: 'center' }}
-      >
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          Editar reporte
-        </Typography>
-        <Button component={Link} href={`/reportes/${id}`} variant="outlined">
-          Volver
-        </Button>
-      </Stack>
+      <PageHeader
+        migas={[{ label: 'Reportes', href: '/reportes' }, { label: reporte.titulo, href: `/reportes/${id}` }, { label: 'Editar' }]}
+        titulo="Editar reporte"
+      />
       <ReporteForm
+        cancelarHref={`/reportes/${id}`}
         defaultValues={{
           expedienteId: reporte.expedienteId,
           titulo: reporte.titulo,

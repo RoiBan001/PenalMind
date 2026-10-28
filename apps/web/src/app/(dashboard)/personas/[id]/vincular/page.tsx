@@ -5,17 +5,13 @@ import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import {
-  Alert,
-  Box,
-  Button,
-  Paper,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Box, Paper, TextField } from '@mui/material';
+import { CargandoDetalle, ErrorCarga, PageHeader } from '@penalmind/ui';
 import { usePersonaQuery } from '@/hooks/use-personas';
 import { useLinkUsuario } from '@/hooks/use-usuarios';
 import { PasswordField } from '@/components/common/password-field';
+import { AccionesFormulario } from '@/components/common/acciones-formulario';
+import { ROLE_LABELS } from '@/types/role';
 import {
   vincularUsuarioDefaults,
   vincularUsuarioSchema,
@@ -29,37 +25,37 @@ export default function VincularCuentaPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const { data: persona, isLoading, isError } = usePersonaQuery(id);
+  const { data: persona, isLoading, isError, refetch } = usePersonaQuery(id);
   const linkUsuario = useLinkUsuario(id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<VincularUsuarioFormValues>({
     resolver: zodResolver(vincularUsuarioSchema),
     defaultValues: vincularUsuarioDefaults,
   });
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando persona...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando persona…" />;
   if (isError || !persona) {
-    return <Typography color="error">No se encontró la persona.</Typography>;
+    return <ErrorCarga titulo="No se pudo cargar la persona." onReintentar={() => refetch()} />;
   }
+
+  const nombre = `${persona.nombre} ${persona.apellido}`;
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 1 }}>
-        Vincular cuenta
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Se creará un usuario en Keycloak para {persona.nombre}{' '}
-        {persona.apellido} ({persona.correo}) con el rol de{' '}
-        {persona.rol}. Deberá cambiar la contraseña en su primer inicio de
-        sesión.
-      </Typography>
+      <PageHeader
+        migas={[
+          { label: 'Personas', href: '/personas' },
+          { label: nombre, href: `/personas/${id}` },
+          { label: 'Vincular cuenta' },
+        ]}
+        titulo="Vincular cuenta de acceso"
+        descripcion={`Se creará un usuario para ${nombre} (${persona.correo}) con el rol ${ROLE_LABELS[persona.rol].toLowerCase()}. Deberá cambiar la contraseña en su primer inicio de sesión.`}
+      />
 
       <Paper variant="outlined" sx={{ p: { xs: 2, sm: 4 } }}>
         <Box
@@ -81,41 +77,45 @@ export default function VincularCuentaPage({
               );
             }
           })}
-          sx={{ display: 'grid', gap: 3, maxWidth: 480 }}
+          sx={{ display: 'grid', gap: 2.5, maxWidth: 480 }}
         >
           <TextField
             fullWidth
+            required
             label="Nombre de usuario"
+            autoComplete="off"
+            spellCheck={false}
+            slotProps={{ htmlInput: { autoCapitalize: 'none' } }}
             {...register('username')}
             error={Boolean(errors.username)}
-            helperText={errors.username?.message}
+            helperText={errors.username?.message ?? 'Con este nombre iniciará sesión, por ejemplo javier.uribe.'}
           />
           <PasswordField
             fullWidth
+            required
             label="Contraseña temporal"
+            autoComplete="new-password"
             {...register('tempPassword')}
             error={Boolean(errors.tempPassword)}
             helperText={errors.tempPassword?.message}
           />
           <PasswordField
             fullWidth
+            required
             label="Confirmar contraseña"
+            autoComplete="new-password"
             {...register('confirmPassword')}
             error={Boolean(errors.confirmPassword)}
             helperText={errors.confirmPassword?.message}
           />
 
-          {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-
-          <Box>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={linkUsuario.isPending}
-            >
-              {linkUsuario.isPending ? 'Vinculando...' : 'Vincular cuenta'}
-            </Button>
-          </Box>
+          <AccionesFormulario
+            etiquetaEnviar="Vincular cuenta"
+            enviando={linkUsuario.isPending}
+            hayCambios={isDirty}
+            cancelarHref={`/personas/${id}`}
+            errorServidor={errorMessage}
+          />
         </Box>
       </Paper>
     </Box>

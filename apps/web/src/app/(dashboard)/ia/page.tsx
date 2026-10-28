@@ -1,49 +1,45 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Autocomplete, Box, TextField, Typography } from '@mui/material';
+import { Radicado } from '@penalmind/ui';
 import { useExpedientesQuery } from '@/hooks/use-expedientes';
+import { Listado } from '@/components/common/listado';
+import { ETAPA_PROCESAL_LABELS } from '@/types/labels';
 import type { Expediente } from '@/types/expediente';
 
-function etiquetaExpediente(expediente: Expediente): string {
-  const cliente = expediente.cliente
-    ? `${expediente.cliente.nombres} ${expediente.cliente.apellidos}`
-    : 'Sin cliente';
-  return expediente.numeroRadicado
-    ? `${cliente} · ${expediente.numeroRadicado}`
-    : cliente;
-}
+const cliente = (e: Expediente) =>
+  e.cliente ? `${e.cliente.nombres} ${e.cliente.apellidos}` : 'Sin cliente';
 
 export default function ChatIaPage() {
-  const router = useRouter();
-  const { data: expedientes, isLoading } = useExpedientesQuery();
-  const [seleccionado, setSeleccionado] = useState<Expediente | null>(null);
+  const { data: expedientes, isLoading, isError, refetch } = useExpedientesQuery();
 
   return (
-    <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 1 }}>
-        Chat IA
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Selecciona un expediente para conversar con la IA a partir de los datos
-        del cliente, los documentos del caso y la jurisprudencia colombiana
-        relacionada.
-      </Typography>
-
-      <Autocomplete
-        options={expedientes ?? []}
-        loading={isLoading}
-        value={seleccionado}
-        getOptionLabel={etiquetaExpediente}
-        isOptionEqualToValue={(a, b) => a.id === b.id}
-        onChange={(_, expediente) => {
-          setSeleccionado(expediente);
-          if (expediente) router.push(`/ia/${expediente.id}`);
-        }}
-        renderInput={(params) => <TextField {...params} label="Expediente" />}
-        sx={{ maxWidth: 480 }}
-      />
-    </Box>
+    <Listado
+      titulo="Chat IA"
+      descripcion="Elige un expediente para conversar con Claude sobre el caso: usa los datos del cliente, los documentos y la jurisprudencia colombiana relacionada."
+      datos={expedientes}
+      cargando={isLoading}
+      error={isError}
+      onReintentar={() => refetch()}
+      obtenerClave={(e) => e.id}
+      obtenerHref={(e) => `/ia/${e.id}`}
+      textoBusqueda={(e) => `${cliente(e)} ${e.numeroRadicado ?? ''} ${e.delito ?? ''}`}
+      etiquetaBusqueda="Buscar expediente por cliente, radicado o delito"
+      vacio={{
+        titulo: 'No tienes expedientes para consultar',
+        descripcion: 'El chat trabaja sobre un expediente concreto. Crea uno o pide que te lo compartan.',
+      }}
+      columnas={[
+        { clave: 'cliente', encabezado: 'Expediente', principal: true, celda: cliente },
+        {
+          clave: 'radicado',
+          encabezado: 'Radicado',
+          esencial: true,
+          numerica: true,
+          celda: (e) => <Radicado valor={e.numeroRadicado} tamano="sm" />,
+        },
+        { clave: 'delito', encabezado: 'Delito', esencial: true, celda: (e) => e.delito || '—' },
+        { clave: 'etapa', encabezado: 'Etapa', celda: (e) => ETAPA_PROCESAL_LABELS[e.etapaProcesal] },
+      ]}
+    />
   );
 }

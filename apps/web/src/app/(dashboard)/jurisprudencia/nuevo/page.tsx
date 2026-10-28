@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { PageHeader } from '@penalmind/ui';
 import { JurisprudenciaForm } from '@/components/jurisprudencia/jurisprudencia-form';
 import { useCreateJurisprudencia } from '@/hooks/use-jurisprudencia';
 import {
@@ -18,10 +19,12 @@ export default function NuevaJurisprudenciaPage() {
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
-        Nueva jurisprudencia
-      </Typography>
+      <PageHeader
+        migas={[{ label: 'Jurisprudencia', href: '/jurisprudencia' }, { label: 'Nueva jurisprudencia' }]}
+        titulo="Nueva jurisprudencia"
+      />
       <JurisprudenciaForm
+        cancelarHref="/jurisprudencia"
         defaultValues={jurisprudenciaFormDefaults}
         submitLabel="Crear jurisprudencia"
         isSubmitting={createJurisprudencia.isPending}

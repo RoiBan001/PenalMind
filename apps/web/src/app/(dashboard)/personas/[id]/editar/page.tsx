@@ -1,10 +1,10 @@
 'use client';
 
 import { use, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { CargandoDetalle, ErrorCarga, PageHeader } from '@penalmind/ui';
 import { usePersonaQuery, useUpdatePersona } from '@/hooks/use-personas';
 import { PersonaForm } from '@/components/personas/persona-form';
 
@@ -15,32 +15,23 @@ export default function EditarPersonaPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const { data: persona, isLoading, isError } = usePersonaQuery(id);
+  const { data: persona, isLoading, isError, refetch } = usePersonaQuery(id);
   const updatePersona = useUpdatePersona(id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando persona...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando persona…" />;
   if (isError || !persona) {
-    return <Typography color="error">No se encontró la persona.</Typography>;
+    return <ErrorCarga titulo="No se pudo cargar la persona." onReintentar={() => refetch()} />;
   }
 
   return (
     <Box>
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ mb: 3, justifyContent: 'space-between', alignItems: 'center' }}
-      >
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          Editar persona
-        </Typography>
-        <Button component={Link} href={`/personas/${id}`} variant="outlined">
-          Volver
-        </Button>
-      </Stack>
+      <PageHeader
+        migas={[{ label: 'Personas', href: '/personas' }, { label: `${persona.nombre} ${persona.apellido}`, href: `/personas/${id}` }, { label: 'Editar' }]}
+        titulo={`Editar ${persona.nombre} ${persona.apellido}`}
+      />
       <PersonaForm
+        cancelarHref={`/personas/${id}`}
         defaultValues={{
           nombre: persona.nombre,
           apellido: persona.apellido,

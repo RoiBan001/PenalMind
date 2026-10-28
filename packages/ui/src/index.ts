@@ -10,3 +10,4 @@ export { ConfirmDialog } from './components/confirm-dialog';
 export { TablaResponsiva, type Columna } from './components/tabla-responsiva';
 export { LecturaJuridica, CampoBusqueda } from './components/lectura';
 export { ListaRegistros, type Registro } from './components/lista-registros';
+export { MarkdownLigero } from './components/markdown-ligero';
