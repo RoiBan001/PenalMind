@@ -1,18 +1,22 @@
 'use client';
 
 import { use, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { isAxiosError } from 'axios';
+import { Alert, Box, Button, Link, Paper } from '@mui/material';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+  CargandoDetalle,
+  ConfirmDialog,
+  DatosLista,
+  ErrorCarga,
+  Etiqueta,
+  formatFechaLarga,
+  LecturaJuridica,
+  ListaRegistros,
+  PageHeader,
+  Seccion,
+} from '@penalmind/ui';
 import { useSession } from '@/hooks/use-session';
 import {
   useDeleteJurisprudencia,
@@ -21,19 +25,8 @@ import {
 } from '@/hooks/use-jurisprudencia';
 import { getDownloadUrl } from '@/lib/api/jurisprudencia';
 import { canDelete, canWrite } from '@/lib/permissions';
-import { formatFechaLarga } from '@/lib/format';
+import { mensajeError } from '@/lib/estados';
 import { FUENTE_JURISPRUDENCIA_LABELS, TIPO_JURISPRUDENCIA_LABELS } from '@/types/labels';
-
-function Field({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <Box>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="body1">{value || '—'}</Typography>
-    </Box>
-  );
-}
 
 export default function JurisprudenciaDetallePage({
   params,
@@ -43,105 +36,76 @@ export default function JurisprudenciaDetallePage({
   const { id } = use(params);
   const router = useRouter();
   const { roles } = useSession();
-  const { data: jurisprudencia, isLoading, isError } = useJurisprudenciaQuery(id);
+  const { data: jurisprudencia, isLoading, isError, refetch } = useJurisprudenciaQuery(id);
   const { data: historial } = useHistorialJurisprudenciaQuery(id);
   const deleteJurisprudencia = useDeleteJurisprudencia();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando jurisprudencia...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando jurisprudencia…" />;
   if (isError || !jurisprudencia) {
-    return <Typography color="error">No se encontró la jurisprudencia.</Typography>;
+    return (
+      <ErrorCarga
+        titulo="No se pudo abrir la jurisprudencia."
+        descripcion="Puede que se haya eliminado del acervo."
+        onReintentar={() => refetch()}
+      />
+    );
   }
+
+  const vigente = jurisprudencia.vigencia?.toLowerCase().startsWith('vigente');
 
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{
-          mb: 3,
-          justifyContent: 'space-between',
-          alignItems: { xs: 'flex-start', sm: 'center' },
-        }}
+      <PageHeader
+        migas={[{ label: 'Jurisprudencia', href: '/jurisprudencia' }, { label: jurisprudencia.identificador }]}
+        titulo={jurisprudencia.identificador}
+        descripcion={[TIPO_JURISPRUDENCIA_LABELS[jurisprudencia.tipo], jurisprudencia.corporacion].filter(Boolean).join(', ')}
+        acciones={
+          <>
+            {jurisprudencia.storageKey && (
+              <Button
+                variant="outlined"
+                startIcon={<DownloadOutlined />}
+                disabled={downloading}
+                onClick={async () => {
+                  setErrorMessage(null);
+                  setDownloading(true);
+                  try {
+                    const url = await getDownloadUrl(id);
+                    window.open(url, '_blank', 'noopener');
+                  } catch {
+                    setErrorMessage('No se pudo obtener el archivo. Inténtalo de nuevo.');
+                  } finally {
+                    setDownloading(false);
+                  }
+                }}
+              >
+                {downloading ? 'Generando…' : 'Descargar PDF'}
+              </Button>
+            )}
+            {canWrite(roles) && (
+              <Button href={`/jurisprudencia/${id}/editar`} variant="outlined">
+                Editar
+              </Button>
+            )}
+            {canDelete(roles) && (
+              <Button color="error" variant="outlined" onClick={() => setConfirmar(true)}>
+                Eliminar
+              </Button>
+            )}
+          </>
+        }
       >
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 600 }}>
-            {jurisprudencia.identificador}
-          </Typography>
-          <Chip
-            sx={{ mt: 1 }}
-            size="small"
-            label={FUENTE_JURISPRUDENCIA_LABELS[jurisprudencia.fuente]}
-          />
+        <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Etiqueta tono="neutro">{FUENTE_JURISPRUDENCIA_LABELS[jurisprudencia.fuente]}</Etiqueta>
+          {jurisprudencia.vigencia && (
+            <Etiqueta tono={vigente ? 'exito' : 'error'}>{jurisprudencia.vigencia}</Etiqueta>
+          )}
         </Box>
-        <Stack direction="row" spacing={1}>
-          <Button component={Link} href="/jurisprudencia" variant="outlined">
-            Volver
-          </Button>
-          {jurisprudencia.storageKey && (
-            <Button
-              variant="outlined"
-              disabled={downloading}
-              onClick={async () => {
-                setErrorMessage(null);
-                setDownloading(true);
-                try {
-                  const url = await getDownloadUrl(id);
-                  window.open(url, '_blank');
-                } catch {
-                  setErrorMessage('No se pudo obtener el archivo.');
-                } finally {
-                  setDownloading(false);
-                }
-              }}
-            >
-              Descargar
-            </Button>
-          )}
-          {canWrite(roles) && (
-            <Button
-              component={Link}
-              href={`/jurisprudencia/${id}/editar`}
-              variant="outlined"
-            >
-              Editar
-            </Button>
-          )}
-          {canDelete(roles) && (
-            <Button
-              color="error"
-              variant="outlined"
-              disabled={deleteJurisprudencia.isPending}
-              onClick={async () => {
-                if (
-                  !confirm(
-                    '¿Eliminar esta jurisprudencia? Esta acción no se puede deshacer.',
-                  )
-                ) {
-                  return;
-                }
-                setErrorMessage(null);
-                try {
-                  await deleteJurisprudencia.mutateAsync(id);
-                  router.push('/jurisprudencia');
-                } catch (error) {
-                  setErrorMessage(
-                    isAxiosError(error)
-                      ? (error.response?.data?.message ??
-                          'No se pudo eliminar la jurisprudencia.')
-                      : 'No se pudo eliminar la jurisprudencia.',
-                  );
-                }
-              }}
-            >
-              Eliminar
-            </Button>
-          )}
-        </Stack>
-      </Stack>
+      </PageHeader>
 
       {errorMessage && (
         <Alert severity="error" sx={{ mb: 3 }}>
@@ -149,75 +113,81 @@ export default function JurisprudenciaDetallePage({
         </Alert>
       )}
 
-      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 4 } }}>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-            gap: 3,
-          }}
-        >
-          <Field label="Tipo" value={TIPO_JURISPRUDENCIA_LABELS[jurisprudencia.tipo]} />
-          <Field label="Corporación" value={jurisprudencia.corporacion} />
-          <Field label="Fecha" value={jurisprudencia.fecha} />
-          <Field label="Magistrado ponente" value={jurisprudencia.magistradoPonente} />
-          <Field label="Tema" value={jurisprudencia.tema} />
-          {jurisprudencia.vigencia && (
-            <Field label="Vigencia" value={jurisprudencia.vigencia} />
-          )}
-          <Field label="URL de la fuente" value={jurisprudencia.fuenteUrl} />
-        </Box>
+      <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 } }}>
+        <DatosLista
+          datos={[
+            { label: 'Fecha', valor: jurisprudencia.fecha ? formatFechaLarga(jurisprudencia.fecha) : undefined },
+            { label: 'Magistrado ponente', valor: jurisprudencia.magistradoPonente },
+            { label: 'Tema', valor: jurisprudencia.tema, ancho: 'completo' },
+            {
+              label: 'Fuente oficial',
+              ancho: 'completo',
+              valor: jurisprudencia.fuenteUrl ? (
+                <Link
+                  href={jurisprudencia.fuenteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  sx={{ display: 'inline-flex', gap: 0.5, alignItems: 'center', overflowWrap: 'anywhere' }}
+                >
+                  Abrir en la relatoría
+                  <OpenInNewOutlined sx={{ fontSize: 16 }} aria-hidden />
+                </Link>
+              ) : undefined,
+            },
+          ]}
+        />
       </Paper>
 
       {jurisprudencia.resumen && (
-        <Box sx={{ mt: 5 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-            Resumen
-          </Typography>
-          <Paper variant="outlined" sx={{ p: 3 }}>
-            <Typography sx={{ whiteSpace: 'pre-wrap' }}>
-              {jurisprudencia.resumen}
-            </Typography>
+        <Seccion id="resumen" titulo="Resumen">
+          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+            <LecturaJuridica preservarSaltos>{jurisprudencia.resumen}</LecturaJuridica>
           </Paper>
-        </Box>
+        </Seccion>
       )}
 
       {jurisprudencia.textoCompleto && (
-        <Box sx={{ mt: 5 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-            Texto completo
-          </Typography>
-          <Paper variant="outlined" sx={{ p: 3, maxHeight: 480, overflow: 'auto' }}>
-            <Typography sx={{ whiteSpace: 'pre-wrap' }}>
-              {jurisprudencia.textoCompleto}
-            </Typography>
-          </Paper>
-        </Box>
+        <Seccion id="texto" titulo="Texto completo">
+          <LecturaJuridica preservarSaltos desplazable etiqueta="Texto completo de la providencia">
+            {jurisprudencia.textoCompleto}
+          </LecturaJuridica>
+        </Seccion>
       )}
 
       {historial && historial.length > 0 && (
-        <Box sx={{ mt: 5 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-            Historial de cambios
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Cambios detectados automáticamente por el job de sincronización
-            periódica.
-          </Typography>
-          <Paper variant="outlined">
-            <Stack divider={<Box sx={{ borderBottom: 1, borderColor: 'divider' }} />}>
-              {historial.map((cambio) => (
-                <Box key={cambio.id} sx={{ p: 2 }}>
-                  <Typography variant="body2">
-                    <strong>{formatFechaLarga(cambio.detectadoEn)}:</strong>{' '}
-                    {cambio.descripcion}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
-          </Paper>
-        </Box>
+        <Seccion id="historial" titulo="Historial de cambios">
+          <ListaRegistros
+            etiqueta="Cambios detectados por la sincronización"
+            registros={historial.map((cambio) => ({
+              clave: cambio.id,
+              titulo: cambio.descripcion,
+              detalle: `Detectado el ${formatFechaLarga(cambio.detectadoEn)}`,
+            }))}
+          />
+        </Seccion>
       )}
+
+      <ConfirmDialog
+        open={confirmar}
+        titulo={`¿Eliminar ${jurisprudencia.identificador} del acervo?`}
+        descripcion="Dejará de aparecer en búsquedas, en el chat y en los análisis con IA. Si proviene de una fuente oficial, la próxima sincronización puede volver a agregarla."
+        etiquetaConfirmar="Eliminar jurisprudencia"
+        cargando={deleteJurisprudencia.isPending}
+        error={errorEliminar}
+        onCerrar={() => {
+          setConfirmar(false);
+          setErrorEliminar(null);
+        }}
+        onConfirmar={async () => {
+          setErrorEliminar(null);
+          try {
+            await deleteJurisprudencia.mutateAsync(id);
+            router.push('/jurisprudencia');
+          } catch (error) {
+            setErrorEliminar(mensajeError(error, 'No se pudo eliminar la jurisprudencia.'));
+          }
+        }}
+      />
     </Box>
   );
 }
