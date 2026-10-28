@@ -1,69 +1,52 @@
-import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Box, Link, Paper } from '@mui/material';
+import { DatosLista, Etiqueta, formatFechaLarga, LecturaJuridica } from '@penalmind/ui';
 import type { Expediente } from '@/types/expediente';
-import { ESTADO_EXPEDIENTE_LABELS, ETAPA_PROCESAL_LABELS } from '@/types/labels';
 
-function Field({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <Box>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="body1">{value || '—'}</Typography>
-    </Box>
-  );
-}
-
+/** Datos del expediente que no estan en la caratula. */
 export function ExpedienteFicha({ expediente }: { expediente: Expediente }) {
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 4 } }}>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-          gap: 3,
-        }}
-      >
-        <Field label="Número de radicado" value={expediente.numeroRadicado} />
-        <Field label="Delito" value={expediente.delito} />
-        <Field
-          label="Etapa procesal"
-          value={ETAPA_PROCESAL_LABELS[expediente.etapaProcesal]}
-        />
-        <Field label="Estado" value={ESTADO_EXPEDIENTE_LABELS[expediente.estado]} />
-        <Field
-          label="Abogado responsable"
-          value={
-            expediente.abogadoResponsable
-              ? `${expediente.abogadoResponsable.nombre} ${expediente.abogadoResponsable.apellido}`
-              : undefined
-          }
-        />
-        <Field label="Fecha de apertura" value={expediente.fechaApertura} />
-        {expediente.resumen && (
-          <Box sx={{ gridColumn: { md: '1 / -1' } }}>
-            <Field label="Resumen" value={expediente.resumen} />
-          </Box>
-        )}
-        <Box sx={{ gridColumn: { md: '1 / -1' } }}>
-          <Typography variant="caption" color="text.secondary">
-            Compartido con
-          </Typography>
-          <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: 'wrap', gap: 1 }}>
-            {expediente.compartidos.length === 0 && (
-              <Typography variant="body2" color="text.secondary">
-                No compartido con nadie más.
-              </Typography>
-            )}
-            {expediente.compartidos.map((persona) => (
-              <Chip
-                key={persona.id}
-                size="small"
-                label={`${persona.nombre} ${persona.apellido}`}
-              />
-            ))}
-          </Stack>
-        </Box>
-      </Box>
+    <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 } }}>
+      <DatosLista
+        datos={[
+          {
+            label: 'Cliente',
+            valor: expediente.cliente ? (
+              <Link href={`/clientes/${expediente.clienteId}`}>
+                {expediente.cliente.nombres} {expediente.cliente.apellidos}
+              </Link>
+            ) : undefined,
+          },
+          {
+            label: 'Fecha de apertura',
+            valor: expediente.fechaApertura ? formatFechaLarga(expediente.fechaApertura) : 'Sin registrar',
+          },
+          {
+            label: 'Compartido con',
+            ancho: 'completo',
+            valor:
+              expediente.compartidos.length === 0 ? (
+                'Solo el responsable'
+              ) : (
+                <Box component="span" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+                  {expediente.compartidos.map((persona) => (
+                    <Etiqueta key={persona.id} tono="neutro">
+                      {persona.nombre} {persona.apellido}
+                    </Etiqueta>
+                  ))}
+                </Box>
+              ),
+          },
+          ...(expediente.resumen
+            ? [
+                {
+                  label: 'Resumen del caso',
+                  ancho: 'completo' as const,
+                  valor: <LecturaJuridica preservarSaltos>{expediente.resumen}</LecturaJuridica>,
+                },
+              ]
+            : []),
+        ]}
+      />
     </Paper>
   );
 }

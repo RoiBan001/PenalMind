@@ -65,7 +65,7 @@ export const TIPO_ACTUACION_LABELS: Record<TipoActuacion, string> = {
 
 export const ESTADO_OCR_LABELS: Record<EstadoOcr, string> = {
   [EstadoOcr.PENDIENTE]: 'Pendiente',
-  [EstadoOcr.PROCESANDO]: 'Extrayendo texto...',
+  [EstadoOcr.PROCESANDO]: 'Extrayendo texto…',
   [EstadoOcr.COMPLETADO]: 'Texto extraído',
   [EstadoOcr.SIN_TEXTO]: 'Sin texto (escaneado)',
   [EstadoOcr.FALLIDO]: 'Falló la extracción',

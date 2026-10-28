@@ -1,0 +1,125 @@
+/*
+ * PenalMind — tokens de diseño. Fuente unica de verdad de color, tipografia,
+ * espaciado, radios, sombras y movimiento: el tema de MUI (theme.ts) y el
+ * @theme de Tailwind apuntan a estas variables, nunca a valores fijos.
+ *
+ * Direccion "Tinta y caratula": azul tinta de firma sobre grafito frio,
+ * laton de sello como unico acento. Claro por defecto; oscuro con
+ * data-theme="dark" en <html>. Documentacion: docs/design-system.md.
+ */
+:root {
+  /* Tipografia. --pm-fuente-* las define next/font en apps/web; si no
+     estan, se cae a la familia por nombre y luego a la del sistema. */
+  --pm-font-ui: var(--pm-fuente-ui, "IBM Plex Sans"), system-ui, sans-serif;
+  --pm-font-lectura: var(--pm-fuente-lectura, "Source Serif 4"), Georgia, serif;
+  --pm-font-mono: var(--pm-fuente-mono, "IBM Plex Mono"), ui-monospace, monospace;
+
+  --pm-text-xs: 0.75rem;     /* 12 metadatos */
+  --pm-text-sm: 0.8125rem;   /* 13 tablas densas, etiquetas */
+  --pm-text-md: 0.9375rem;   /* 15 cuerpo de interfaz */
+  --pm-text-lg: 1.0625rem;   /* 17 lectura legal, subtítulos */
+  --pm-text-xl: 1.25rem;     /* 20 títulos de sección */
+  --pm-text-2xl: 1.5rem;     /* 24 título de página */
+  --pm-text-3xl: 1.875rem;   /* 30 carátula */
+
+  --pm-leading-tight: 1.25;
+  --pm-leading-ui: 1.45;
+  --pm-leading-lectura: 1.65;
+  --pm-medida-lectura: 68ch;
+
+  /* Espaciado (base 4px) */
+  --pm-space-1: 4px;  --pm-space-2: 8px;  --pm-space-3: 12px; --pm-space-4: 16px;
+  --pm-space-5: 20px; --pm-space-6: 24px; --pm-space-8: 32px; --pm-space-10: 40px;
+  --pm-space-12: 48px; --pm-space-16: 64px;
+
+  /* Tamanos de control: 40px en escritorio, 44px minimo tactil en movil */
+  --pm-alto-control: 40px;
+  --pm-alto-control-sm: 32px;
+  --pm-tactil-min: 44px;
+  --pm-ancho-nav: 248px;
+  --pm-alto-header: 56px;
+
+  /* Radios: jerarquia, no uno solo para todo */
+  --pm-radius-sm: 3px;  /* badges */
+  --pm-radius-md: 5px;  /* controles y botones */
+  --pm-radius-lg: 8px;  /* paneles y dialogos */
+
+  /* Movimiento */
+  --pm-dur-rapida: 120ms;
+  --pm-dur-media: 180ms;
+  --pm-dur-lenta: 240ms;
+  --pm-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Color — modo claro */
+  color-scheme: light;
+  --pm-lienzo: #F4F5F7;
+  --pm-superficie: #FFFFFF;
+  --pm-superficie-hundida: #ECEEF2;
+  --pm-borde: #DDE1E7;
+  --pm-borde-control: #8A93A0;
+  --pm-texto: #161A20;
+  --pm-texto-secundario: #4F5866;
+  --pm-texto-placeholder: #6A7381;
+  --pm-texto-deshabilitado: #9AA3B0;
+
+  --pm-tinta: #23406E;
+  --pm-tinta-hover: #1A3157;
+  --pm-tinta-activa: #142644;
+  --pm-tinta-sutil: #E9EEF6;
+  --pm-sobre-tinta: #FFFFFF;
+
+  --pm-laton: #735416;
+  --pm-laton-sutil: #F5EFE0;
+
+  --pm-exito: #2A6440;       --pm-exito-sutil: #E5F0E9;
+  --pm-advertencia: #7F4C00; --pm-advertencia-sutil: #FBEFD9;
+  --pm-error: #9E2328;       --pm-error-sutil: #F8E6E6;
+  --pm-info: #285A87;        --pm-info-sutil: #E4EDF6;
+
+  --pm-foco: #2F67C2;
+  --pm-hover: rgba(22, 26, 32, 0.05);
+  --pm-scrim: rgba(17, 20, 24, 0.48);
+
+  --pm-sombra-1: 0 1px 2px rgba(22, 26, 32, 0.06), 0 4px 12px rgba(22, 26, 32, 0.08);
+  --pm-sombra-2: 0 2px 4px rgba(22, 26, 32, 0.08), 0 12px 32px rgba(22, 26, 32, 0.16);
+}
+
+/* El atributo lo pone el script de esquema de color de MUI antes del primer
+   pintado, segun la preferencia guardada o la del sistema operativo. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --pm-lienzo: #111418;
+  --pm-superficie: #181C21;
+  --pm-superficie-hundida: #1F242B;
+  --pm-borde: #2D333C;
+  --pm-borde-control: #66707D;
+  --pm-texto: #E8EAED;
+  --pm-texto-secundario: #A8B0BB;
+  --pm-texto-placeholder: #8C949F;
+  --pm-texto-deshabilitado: #5C6470;
+
+  --pm-tinta: #94B3E8;
+  --pm-tinta-hover: #ABC4EE;
+  --pm-tinta-activa: #C2D5F3;
+  --pm-tinta-sutil: #1C2A41;
+  --pm-sobre-tinta: #0F1B30;
+
+  --pm-laton: #D6B76E;
+  --pm-laton-sutil: #2B2414;
+
+  --pm-exito: #7CC596;       --pm-exito-sutil: #17291F;
+  --pm-advertencia: #E6B457; --pm-advertencia-sutil: #2E2412;
+  --pm-error: #F29490;       --pm-error-sutil: #331A1B;
+  --pm-info: #86B6E3;        --pm-info-sutil: #172636;
+
+  --pm-foco: #7BA7F0;
+  --pm-hover: rgba(232, 234, 237, 0.06);
+  --pm-scrim: rgba(0, 0, 0, 0.6);
+
+  --pm-sombra-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.32);
+  --pm-sombra-2: 0 2px 4px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --pm-dur-rapida: 0ms; --pm-dur-media: 0ms; --pm-dur-lenta: 0ms; }
+}

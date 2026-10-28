@@ -1,1 +1,46 @@
 @import "tailwindcss";
+
+/*
+ * Tailwind usa los mismos tokens que MUI (packages/ui/src/tokens.css, que se
+ * importa en app/layout.tsx). `inline` hace que las utilidades apunten a la
+ * variable, asi el modo oscuro cambia sin regenerar clases. Usar solo estas
+ * utilidades (bg-superficie, text-texto-secundario…), nunca la paleta por
+ * defecto de Tailwind (neutral-*, blue-*…). Ver docs/design-system.md.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-lienzo: var(--pm-lienzo);
+  --color-superficie: var(--pm-superficie);
+  --color-superficie-hundida: var(--pm-superficie-hundida);
+  --color-borde: var(--pm-borde);
+  --color-borde-control: var(--pm-borde-control);
+  --color-texto: var(--pm-texto);
+  --color-texto-secundario: var(--pm-texto-secundario);
+  --color-tinta: var(--pm-tinta);
+  --color-tinta-sutil: var(--pm-tinta-sutil);
+  --color-sobre-tinta: var(--pm-sobre-tinta);
+  --color-laton: var(--pm-laton);
+  --color-laton-sutil: var(--pm-laton-sutil);
+  --color-exito: var(--pm-exito);
+  --color-exito-sutil: var(--pm-exito-sutil);
+  --color-advertencia: var(--pm-advertencia);
+  --color-advertencia-sutil: var(--pm-advertencia-sutil);
+  --color-error: var(--pm-error);
+  --color-error-sutil: var(--pm-error-sutil);
+  --color-info: var(--pm-info);
+  --color-info-sutil: var(--pm-info-sutil);
+  --color-foco: var(--pm-foco);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--pm-font-ui);
+  --font-serif: var(--pm-font-lectura);
+  --font-mono: var(--pm-font-mono);
+
+  --radius-sm: var(--pm-radius-sm);
+  --radius-md: var(--pm-radius-md);
+  --radius-lg: var(--pm-radius-lg);
+
+  --shadow-1: var(--pm-sombra-1);
+  --shadow-2: var(--pm-sombra-2);
+}

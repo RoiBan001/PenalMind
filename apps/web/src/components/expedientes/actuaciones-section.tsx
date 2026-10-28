@@ -3,17 +3,17 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
-import { isAxiosError } from 'axios';
+import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import AddOutlined from '@mui/icons-material/AddOutlined';
 import {
-  Alert,
-  Box,
-  Button,
-  MenuItem,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+  BadgePlazo,
+  CargandoLista,
+  diasHasta,
+  EstadoVacio,
+  formatFechaLarga,
+  ListaRegistros,
+  Seccion,
+} from '@penalmind/ui';
 import {
   actuacionFormDefaults,
   actuacionSchema,
@@ -21,6 +21,7 @@ import {
 } from '@/schemas/actuacion.schema';
 import { TipoActuacion } from '@/types/actuacion';
 import { TIPO_ACTUACION_LABELS } from '@/types/labels';
+import { mensajeError } from '@/lib/estados';
 import {
   useActuacionesQuery,
   useCreateActuacion,
@@ -49,40 +50,42 @@ export function ActuacionesSection({
     defaultValues: actuacionFormDefaults,
   });
 
-  return (
-    <Box sx={{ mt: 5 }}>
-      <Stack
-        direction="row"
-        sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center' }}
-      >
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          Actuaciones
-        </Typography>
-        {canContribute && (
-          <Button size="small" onClick={() => setMostrarForm((v) => !v)}>
-            {mostrarForm ? 'Cancelar' : '+ Nueva actuación'}
-          </Button>
-        )}
-      </Stack>
+  const cerrarForm = () => {
+    reset(actuacionFormDefaults);
+    setErrorMessage(null);
+    setMostrarForm(false);
+  };
 
+  // Mas recientes primero; las audiencias futuras quedan arriba con su plazo.
+  const ordenadas = [...(actuaciones ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
+
+  return (
+    <Seccion
+      id="actuaciones"
+      titulo="Actuaciones"
+      acciones={
+        canContribute &&
+        !mostrarForm && (
+          <Button startIcon={<AddOutlined />} onClick={() => setMostrarForm(true)}>
+            Nueva actuación
+          </Button>
+        )
+      }
+    >
       {mostrarForm && (
         <Paper
           variant="outlined"
-          sx={{ p: 3, mb: 3 }}
+          sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}
           component="form"
+          aria-label="Nueva actuación"
+          noValidate
           onSubmit={handleSubmit(async (values) => {
             setErrorMessage(null);
             try {
               await createActuacion.mutateAsync(values);
-              reset(actuacionFormDefaults);
-              setMostrarForm(false);
+              cerrarForm();
             } catch (error) {
-              setErrorMessage(
-                isAxiosError(error)
-                  ? (error.response?.data?.message ??
-                      'No se pudo registrar la actuación.')
-                  : 'No se pudo registrar la actuación.',
-              );
+              setErrorMessage(mensajeError(error, 'No se pudo registrar la actuación. Revisa los datos e inténtalo de nuevo.'));
             }
           })}
         >
@@ -95,6 +98,7 @@ export function ActuacionesSection({
           >
             <TextField
               fullWidth
+              required
               type="date"
               label="Fecha"
               slotProps={{ inputLabel: { shrink: true } }}
@@ -106,7 +110,7 @@ export function ActuacionesSection({
               name="tipo"
               control={control}
               render={({ field }) => (
-                <TextField {...field} select fullWidth label="Tipo">
+                <TextField {...field} select fullWidth required label="Tipo">
                   {Object.values(TipoActuacion).map((tipo) => (
                     <MenuItem key={tipo} value={tipo}>
                       {TIPO_ACTUACION_LABELS[tipo]}
@@ -117,12 +121,13 @@ export function ActuacionesSection({
             />
             <TextField
               fullWidth
+              required
               multiline
-              rows={3}
+              minRows={3}
               label="Descripción"
               {...register('descripcion')}
               error={Boolean(errors.descripcion)}
-              helperText={errors.descripcion?.message}
+              helperText={errors.descripcion?.message ?? 'Qué ocurrió y qué sigue. Para audiencias, indica la sala o el despacho.'}
               sx={{ gridColumn: { md: '1 / -1' } }}
             />
             {errorMessage && (
@@ -130,48 +135,50 @@ export function ActuacionesSection({
                 {errorMessage}
               </Alert>
             )}
-            <Box sx={{ gridColumn: { md: '1 / -1' } }}>
-              <Button
-                type="submit"
-                variant="contained"
-                disabled={createActuacion.isPending}
-              >
-                {createActuacion.isPending ? 'Guardando...' : 'Registrar'}
+            <Box sx={{ gridColumn: { md: '1 / -1' }, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              <Button type="submit" variant="contained" disabled={createActuacion.isPending}>
+                {createActuacion.isPending ? 'Guardando…' : 'Registrar actuación'}
+              </Button>
+              <Button variant="outlined" onClick={cerrarForm} disabled={createActuacion.isPending}>
+                Cancelar
               </Button>
             </Box>
           </Box>
         </Paper>
       )}
 
-      {isLoading && (
-        <Typography color="text.secondary">Cargando actuaciones...</Typography>
+      {isLoading && <CargandoLista filas={3} etiqueta="Cargando actuaciones…" />}
+      {actuaciones && actuaciones.length === 0 && !mostrarForm && (
+        <EstadoVacio
+          compacto
+          titulo="Sin actuaciones registradas"
+          descripcion="Registra audiencias, memoriales, notificaciones y decisiones para llevar la línea de tiempo del caso."
+          accion={
+            canContribute && (
+              <Button variant="outlined" onClick={() => setMostrarForm(true)}>
+                Registrar la primera
+              </Button>
+            )
+          }
+        />
       )}
-      {actuaciones && actuaciones.length === 0 && (
-        <Typography color="text.secondary">
-          Todavía no hay actuaciones registradas.
-        </Typography>
+      {ordenadas.length > 0 && (
+        <ListaRegistros
+          etiqueta="Actuaciones del expediente"
+          registros={ordenadas.map((a) => ({
+            clave: a.id,
+            titulo: TIPO_ACTUACION_LABELS[a.tipo],
+            detalle: <time dateTime={a.fecha}>{formatFechaLarga(a.fecha)}</time>,
+            extra:
+              a.tipo === TipoActuacion.AUDIENCIA && diasHasta(a.fecha) >= 0 ? <BadgePlazo fecha={a.fecha} /> : undefined,
+            cuerpo: (
+              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', maxWidth: 'var(--pm-medida-lectura)' }}>
+                {a.descripcion}
+              </Typography>
+            ),
+          }))}
+        />
       )}
-      {actuaciones && actuaciones.length > 0 && (
-        <Stack spacing={1.5}>
-          {actuaciones.map((actuacion) => (
-            <Paper key={actuacion.id} variant="outlined" sx={{ p: 2 }}>
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{ mb: 0.5, alignItems: 'center' }}
-              >
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {TIPO_ACTUACION_LABELS[actuacion.tipo]}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {actuacion.fecha}
-                </Typography>
-              </Stack>
-              <Typography variant="body2">{actuacion.descripcion}</Typography>
-            </Paper>
-          ))}
-        </Stack>
-      )}
-    </Box>
+    </Seccion>
   );
 }

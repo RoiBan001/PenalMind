@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { PageHeader } from '@penalmind/ui';
 import { PersonaForm } from '@/components/personas/persona-form';
 import { useCreatePersona } from '@/hooks/use-personas';
 import { personaFormDefaults } from '@/schemas/persona.schema';
@@ -15,10 +16,12 @@ export default function NuevaPersonaPage() {
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
-        Nueva persona
-      </Typography>
+      <PageHeader
+        migas={[{ label: 'Personas', href: '/personas' }, { label: 'Nueva persona' }]}
+        titulo="Nueva persona"
+      />
       <PersonaForm
+        cancelarHref="/personas"
         defaultValues={personaFormDefaults}
         submitLabel="Crear persona"
         isSubmitting={createPersona.isPending}

@@ -1,26 +1,22 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { isAxiosError } from 'axios';
+import { useRef, useState } from 'react';
 import {
   Alert,
-  Box,
   Button,
-  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  List,
-  ListItemButton,
-  Stack,
   TextField,
   Typography,
 } from '@mui/material';
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
+import { CargandoLista, EstadoVacio, Etiqueta, ListaRegistros, Seccion } from '@penalmind/ui';
 import { useDocumentosQuery, useUploadDocumento } from '@/hooks/use-documentos';
 import { ESTADO_OCR_LABELS } from '@/types/labels';
 import { formatBytes } from '@/lib/format';
+import { mensajeError, TONO_ESTADO_OCR } from '@/lib/estados';
 
 const ACCEPTED_FILE_TYPES =
   '.pdf,.doc,.docx,.jpg,.jpeg,.png,.webp';
@@ -38,6 +34,7 @@ function UploadDialog({
   const [nombre, setNombre] = useState('');
   const [categoria, setCategoria] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const archivoRef = useRef<HTMLInputElement>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const reset = () => {
@@ -53,37 +50,45 @@ function UploadDialog({
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={upload.isPending ? undefined : handleClose} fullWidth maxWidth="xs">
       <DialogTitle>Subir documento</DialogTitle>
-      <DialogContent sx={{ display: 'grid', gap: 2, pt: 1 }}>
+      <DialogContent sx={{ display: 'grid', gap: 2, pt: '8px !important' }}>
         <TextField
           fullWidth
+          required
           label="Nombre"
+          placeholder="Escrito de acusación…"
+          autoComplete="off"
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
         />
         <TextField
           fullWidth
-          label="Categoría (opcional)"
+          label="Categoría"
+          placeholder="Pruebas, Fiscalía, Defensa…"
+          autoComplete="off"
           value={categoria}
           onChange={(e) => setCategoria(e.target.value)}
         />
-        <Button component="label" variant="outlined">
+        <input
+          ref={archivoRef}
+          type="file"
+          hidden
+          accept={ACCEPTED_FILE_TYPES}
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+        <Button variant="outlined" startIcon={<UploadFileOutlined />} onClick={() => archivoRef.current?.click()}>
           {file ? file.name : 'Elegir archivo'}
-          <input
-            type="file"
-            hidden
-            accept={ACCEPTED_FILE_TYPES}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
         </Button>
         <Typography variant="caption" color="text.secondary">
-          PDF, Word o imágenes (jpg, png, webp). Máximo 25 MB.
+          PDF, Word o imágenes (jpg, png, webp), hasta 25&nbsp;MB. El texto se extrae automáticamente para el análisis con IA.
         </Typography>
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
       </DialogContent>
-      <DialogActions>
-        <Button onClick={handleClose}>Cancelar</Button>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button variant="outlined" onClick={handleClose} disabled={upload.isPending}>
+          Cancelar
+        </Button>
         <Button
           variant="contained"
           disabled={!nombre.trim() || !file || upload.isPending}
@@ -98,15 +103,11 @@ function UploadDialog({
               });
               handleClose();
             } catch (error) {
-              setErrorMessage(
-                isAxiosError(error)
-                  ? (error.response?.data?.message ?? 'No se pudo subir el documento.')
-                  : 'No se pudo subir el documento.',
-              );
+              setErrorMessage(mensajeError(error, 'No se pudo subir el documento. Revisa el tamaño y el formato del archivo.'));
             }
           }}
         >
-          {upload.isPending ? 'Subiendo...' : 'Subir'}
+          {upload.isPending ? 'Subiendo…' : 'Subir documento'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -124,64 +125,53 @@ export function DocumentosSection({
   const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
-    <Box sx={{ mt: 5 }}>
-      <Stack
-        direction="row"
-        sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center' }}
-      >
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          Documentos
-        </Typography>
-        {canContribute && (
-          <Button size="small" onClick={() => setDialogOpen(true)}>
-            + Subir documento
+    <Seccion
+      id="documentos"
+      titulo="Documentos"
+      acciones={
+        canContribute && (
+          <Button startIcon={<UploadFileOutlined />} onClick={() => setDialogOpen(true)}>
+            Subir documento
           </Button>
-        )}
-      </Stack>
-
-      {isLoading && (
-        <Typography color="text.secondary">Cargando documentos...</Typography>
-      )}
+        )
+      }
+    >
+      {isLoading && <CargandoLista filas={3} etiqueta="Cargando documentos…" />}
       {documentos && documentos.length === 0 && (
-        <Typography color="text.secondary">
-          Todavía no hay documentos en este expediente.
-        </Typography>
+        <EstadoVacio
+          compacto
+          titulo="Este expediente aún no tiene documentos"
+          descripcion="Sube la denuncia, el escrito de acusación o cualquier pieza procesal. El texto se extrae para el análisis con IA."
+          accion={
+            canContribute && (
+              <Button variant="contained" onClick={() => setDialogOpen(true)}>
+                Subir documento
+              </Button>
+            )
+          }
+        />
       )}
       {documentos && documentos.length > 0 && (
-        <List sx={{ border: 1, borderColor: 'divider', borderRadius: 1, py: 0 }}>
-          {documentos.map((documento) => {
+        <ListaRegistros
+          etiqueta="Documentos del expediente"
+          registros={documentos.map((documento) => {
             const ultima = documento.versiones.reduce(
               (max, v) => (v.version > (max?.version ?? 0) ? v : max),
               documento.versiones[0],
             );
-            return (
-              <ListItemButton
-                key={documento.id}
-                component={Link}
-                href={`/documentos/${documento.id}`}
-                divider
-                sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}
-              >
-                <Box>
-                  <Typography sx={{ fontWeight: 500 }}>
-                    {documento.nombre}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {documento.categoria ? `${documento.categoria} · ` : ''}
-                    v{ultima?.version} · {formatBytes(ultima?.tamanoBytes ?? 0)}
-                  </Typography>
-                </Box>
-                {ultima && (
-                  <Chip
-                    label={ESTADO_OCR_LABELS[ultima.estadoOcr]}
-                    size="small"
-                    color={ultima.estadoOcr === 'COMPLETADO' ? 'success' : 'default'}
-                  />
-                )}
-              </ListItemButton>
-            );
+            return {
+              clave: documento.id,
+              href: `/documentos/${documento.id}`,
+              titulo: documento.nombre,
+              detalle: [documento.categoria, ultima && `Versión ${ultima.version}`, ultima && formatBytes(ultima.tamanoBytes)]
+                .filter(Boolean)
+                .join(', '),
+              extra: ultima && (
+                <Etiqueta tono={TONO_ESTADO_OCR[ultima.estadoOcr]}>{ESTADO_OCR_LABELS[ultima.estadoOcr]}</Etiqueta>
+              ),
+            };
           })}
-        </List>
+        />
       )}
 
       <UploadDialog
@@ -189,6 +179,6 @@ export function DocumentosSection({
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
       />
-    </Box>
+    </Seccion>
   );
 }

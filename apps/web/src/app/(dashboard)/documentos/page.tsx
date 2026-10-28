@@ -1,103 +1,62 @@
 'use client';
 
-import Link from 'next/link';
-import {
-  Box,
-  Chip,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+import { Button } from '@mui/material';
+import { Etiqueta } from '@penalmind/ui';
 import { useAllDocumentosQuery } from '@/hooks/use-documentos';
+import { TONO_ESTADO_OCR } from '@/lib/estados';
+import { Listado } from '@/components/common/listado';
 import { ESTADO_OCR_LABELS } from '@/types/labels';
+import type { Documento } from '@/types/documento';
+
+const ultimaVersion = (d: Documento) =>
+  d.versiones.reduce((max, v) => (v.version > (max?.version ?? 0) ? v : max), d.versiones[0]);
+
+const cliente = (d: Documento) =>
+  d.expediente?.cliente ? `${d.expediente.cliente.nombres} ${d.expediente.cliente.apellidos}` : '—';
 
 export default function DocumentosPage() {
-  const { data: documentos, isLoading, isError } = useAllDocumentosQuery();
+  const { data: documentos, isLoading, isError, refetch } = useAllDocumentosQuery();
 
   return (
-    <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
-        Documentos
-      </Typography>
-
-      {isLoading && (
-        <Typography color="text.secondary">Cargando documentos...</Typography>
-      )}
-      {isError && (
-        <Typography color="error">
-          No se pudieron cargar los documentos.
-        </Typography>
-      )}
-      {documentos && documentos.length === 0 && (
-        <Typography color="text.secondary">
-          Todavía no hay documentos. Ve a un expediente para subir el primero.
-        </Typography>
-      )}
-
-      {documentos && documentos.length > 0 && (
-        <TableContainer component={Paper} variant="outlined">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nombre</TableCell>
-                <TableCell>Cliente</TableCell>
-                <TableCell>Categoría</TableCell>
-                <TableCell>Versiones</TableCell>
-                <TableCell>OCR</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {documentos.map((documento) => {
-                const ultima = documento.versiones.reduce(
-                  (max, v) => (v.version > (max?.version ?? 0) ? v : max),
-                  documento.versiones[0],
-                );
-                return (
-                  <TableRow key={documento.id} hover>
-                    <TableCell>
-                      <Typography
-                        component={Link}
-                        href={`/documentos/${documento.id}`}
-                        color="text.primary"
-                        sx={{
-                          fontWeight: 500,
-                          textDecoration: 'none',
-                          '&:hover': { textDecoration: 'underline' },
-                        }}
-                      >
-                        {documento.nombre}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      {documento.expediente?.cliente
-                        ? `${documento.expediente.cliente.nombres} ${documento.expediente.cliente.apellidos}`
-                        : '—'}
-                    </TableCell>
-                    <TableCell>{documento.categoria || '—'}</TableCell>
-                    <TableCell>{documento.versiones.length}</TableCell>
-                    <TableCell>
-                      {ultima && (
-                        <Chip
-                          label={ESTADO_OCR_LABELS[ultima.estadoOcr]}
-                          size="small"
-                          color={
-                            ultima.estadoOcr === 'COMPLETADO' ? 'success' : 'default'
-                          }
-                        />
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
-    </Box>
+    <Listado
+      titulo="Documentos"
+      descripcion="Piezas procesales de todos tus expedientes. Para subir uno nuevo, ábrelo desde su expediente."
+      datos={documentos}
+      cargando={isLoading}
+      error={isError}
+      onReintentar={() => refetch()}
+      obtenerClave={(d) => d.id}
+      obtenerHref={(d) => `/documentos/${d.id}`}
+      textoBusqueda={(d) => `${d.nombre} ${d.categoria ?? ''} ${cliente(d)}`}
+      etiquetaBusqueda="Filtrar por nombre, categoría o cliente"
+      vacio={{
+        titulo: 'Aún no hay documentos',
+        descripcion: 'Los documentos se suben desde cada expediente; su texto se extrae para el análisis con IA.',
+        accion: (
+          <Button href="/expedientes" variant="contained">
+            Ir a expedientes
+          </Button>
+        ),
+      }}
+      columnas={[
+        { clave: 'nombre', encabezado: 'Nombre', principal: true, celda: (d) => d.nombre },
+        { clave: 'cliente', encabezado: 'Cliente', esencial: true, celda: cliente },
+        { clave: 'categoria', encabezado: 'Categoría', celda: (d) => d.categoria || '—' },
+        { clave: 'versiones', encabezado: 'Versiones', numerica: true, alinear: 'right', celda: (d) => d.versiones.length },
+        {
+          clave: 'ocr',
+          encabezado: 'Texto',
+          esencial: true,
+          celda: (d) => {
+            const ultima = ultimaVersion(d);
+            return ultima ? (
+              <Etiqueta tono={TONO_ESTADO_OCR[ultima.estadoOcr]}>{ESTADO_OCR_LABELS[ultima.estadoOcr]}</Etiqueta>
+            ) : (
+              '—'
+            );
+          },
+        },
+      ]}
+    />
   );
 }

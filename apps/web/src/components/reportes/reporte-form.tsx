@@ -3,9 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import {
-  Alert,
   Box,
-  Button,
   MenuItem,
   Paper,
   TextField,
@@ -16,6 +14,7 @@ import {
 } from '@/schemas/reporte.schema';
 import { EstadoReporte, TipoReporte } from '@/types/reporte';
 import { ESTADO_REPORTE_LABELS, TIPO_REPORTE_LABELS } from '@/types/labels';
+import { AccionesFormulario } from '@/components/common/acciones-formulario';
 import { useExpedientesQuery } from '@/hooks/use-expedientes';
 
 interface ReporteFormProps {
@@ -24,6 +23,7 @@ interface ReporteFormProps {
   submitLabel: string;
   isSubmitting: boolean;
   errorMessage?: string | null;
+  cancelarHref: string;
   lockExpedienteId?: boolean;
 }
 
@@ -33,6 +33,7 @@ export function ReporteForm({
   submitLabel,
   isSubmitting,
   errorMessage,
+  cancelarHref,
   lockExpedienteId,
 }: ReporteFormProps) {
   const { data: expedientes } = useExpedientesQuery();
@@ -40,7 +41,7 @@ export function ReporteForm({
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ReporteFormValues>({
     resolver: zodResolver(reporteSchema),
     defaultValues,
@@ -66,20 +67,23 @@ export function ReporteForm({
               {...field}
               select
               fullWidth
+              required
               disabled={lockExpedienteId}
               label="Expediente"
               error={Boolean(errors.expedienteId)}
               helperText={errors.expedienteId?.message}
               sx={{ gridColumn: { md: '1 / -1' } }}
             >
-              <MenuItem value="">Selecciona un expediente</MenuItem>
+              <MenuItem value="" disabled>
+                Selecciona un expediente
+              </MenuItem>
               {expedientes?.map((expediente) => (
                 <MenuItem key={expediente.id} value={expediente.id}>
                   {expediente.cliente
                     ? `${expediente.cliente.nombres} ${expediente.cliente.apellidos}`
                     : 'Cliente'}
                   {expediente.numeroRadicado
-                    ? ` · ${expediente.numeroRadicado}`
+                    ? ` (${expediente.numeroRadicado})`
                     : ''}
                 </MenuItem>
               ))}
@@ -89,7 +93,9 @@ export function ReporteForm({
 
         <TextField
           fullWidth
+          required
           label="Título"
+          autoComplete="off"
           {...register('titulo')}
           error={Boolean(errors.titulo)}
           helperText={errors.titulo?.message}
@@ -100,7 +106,7 @@ export function ReporteForm({
           name="tipo"
           control={control}
           render={({ field }) => (
-            <TextField {...field} select fullWidth label="Tipo">
+            <TextField {...field} select fullWidth required label="Tipo">
               {Object.values(TipoReporte).map((tipo) => (
                 <MenuItem key={tipo} value={tipo}>
                   {TIPO_REPORTE_LABELS[tipo]}
@@ -114,7 +120,7 @@ export function ReporteForm({
           name="estado"
           control={control}
           render={({ field }) => (
-            <TextField {...field} select fullWidth label="Estado">
+            <TextField {...field} select fullWidth required label="Estado" helperText="Los borradores no se comparten con el cliente.">
               {Object.values(EstadoReporte).map((estado) => (
                 <MenuItem key={estado} value={estado}>
                   {ESTADO_REPORTE_LABELS[estado]}
@@ -127,7 +133,8 @@ export function ReporteForm({
         <TextField
           fullWidth
           multiline
-          rows={10}
+          minRows={10}
+          required
           label="Contenido"
           {...register('contenido')}
           error={Boolean(errors.contenido)}
@@ -135,17 +142,13 @@ export function ReporteForm({
           sx={{ gridColumn: { md: '1 / -1' } }}
         />
 
-        {errorMessage && (
-          <Alert severity="error" sx={{ gridColumn: { md: '1 / -1' } }}>
-            {errorMessage}
-          </Alert>
-        )}
-
-        <Box sx={{ gridColumn: { md: '1 / -1' } }}>
-          <Button type="submit" variant="contained" disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando...' : submitLabel}
-          </Button>
-        </Box>
+        <AccionesFormulario
+          etiquetaEnviar={submitLabel}
+          enviando={isSubmitting}
+          hayCambios={isDirty}
+          cancelarHref={cancelarHref}
+          errorServidor={errorMessage}
+        />
       </Box>
     </Paper>
   );

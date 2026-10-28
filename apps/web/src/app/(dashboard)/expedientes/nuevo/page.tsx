@@ -3,7 +3,8 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { CargandoDetalle, PageHeader } from '@penalmind/ui';
 import { ExpedienteForm } from '@/components/expedientes/expediente-form';
 import { useCreateExpediente } from '@/hooks/use-expedientes';
 import { expedienteFormDefaults } from '@/schemas/expediente.schema';
@@ -17,6 +18,7 @@ function NuevoExpedienteForm() {
 
   return (
     <ExpedienteForm
+      cancelarHref={clienteId ? `/clientes/${clienteId}` : '/expedientes'}
       defaultValues={{ ...expedienteFormDefaults, clienteId }}
       lockClienteId={Boolean(clienteId)}
       submitLabel="Crear expediente"
@@ -49,10 +51,11 @@ function NuevoExpedienteForm() {
 export default function NuevoExpedientePage() {
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
-        Nuevo expediente
-      </Typography>
-      <Suspense fallback={<Typography color="text.secondary">Cargando...</Typography>}>
+      <PageHeader
+        migas={[{ label: 'Expedientes', href: '/expedientes' }, { label: 'Nuevo expediente' }]}
+        titulo="Nuevo expediente"
+      />
+      <Suspense fallback={<CargandoDetalle etiqueta="Cargando formulario…" />}>
         <NuevoExpedienteForm />
       </Suspense>
     </Box>

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { PageHeader } from '@penalmind/ui';
 import { ClienteForm } from '@/components/clientes/cliente-form';
 import { useCreateCliente } from '@/hooks/use-clientes';
 import { clienteFormDefaults } from '@/schemas/cliente.schema';
@@ -15,11 +16,13 @@ export default function NuevoClientePage() {
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
-        Nuevo cliente
-      </Typography>
+      <PageHeader
+        migas={[{ label: 'Clientes', href: '/clientes' }, { label: 'Nuevo cliente' }]}
+        titulo="Nuevo cliente"
+      />
       <ClienteForm
         defaultValues={clienteFormDefaults}
+        cancelarHref="/clientes"
         submitLabel="Crear cliente"
         isSubmitting={createCliente.isPending}
         errorMessage={errorMessage}

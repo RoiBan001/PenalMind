@@ -1,24 +1,29 @@
 'use client';
 
 import { use, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import {
   Alert,
   Box,
   Button,
-  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Link,
   Paper,
-  Stack,
   Typography,
 } from '@mui/material';
+import {
+  CargandoDetalle,
+  ConfirmDialog,
+  DatosLista,
+  ErrorCarga,
+  Etiqueta,
+  PageHeader,
+} from '@penalmind/ui';
 import {
   useDeleteUsuario,
   useResetPasswordUsuario,
@@ -26,6 +31,7 @@ import {
   useUsuarioQuery,
 } from '@/hooks/use-usuarios';
 import { ROLE_LABELS } from '@/types/role';
+import { mensajeError } from '@/lib/estados';
 import { PasswordField } from '@/components/common/password-field';
 import {
   resetPasswordDefaults,
@@ -63,46 +69,45 @@ function ResetPasswordDialog({
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={resetPassword.isPending ? undefined : handleClose} fullWidth maxWidth="xs">
       <DialogTitle>Restablecer contraseña</DialogTitle>
       <Box
         component="form"
+        noValidate
         onSubmit={handleSubmit(async (values) => {
           setErrorMessage(null);
           try {
             await resetPassword.mutateAsync(values.tempPassword);
             setSuccess(true);
           } catch (error) {
-            setErrorMessage(
-              isAxiosError(error)
-                ? (error.response?.data?.message ?? 'No se pudo restablecer la contraseña.')
-                : 'No se pudo restablecer la contraseña.',
-            );
+            setErrorMessage(mensajeError(error, 'No se pudo restablecer la contraseña. Inténtalo de nuevo.'));
           }
         })}
       >
-        <DialogContent sx={{ display: 'grid', gap: 2, pt: 1 }}>
+        <DialogContent sx={{ display: 'grid', gap: 2, pt: '8px !important' }}>
           {success ? (
-            <Alert severity="success">
-              Contraseña actualizada. El usuario deberá cambiarla en su
-              próximo inicio de sesión.
+            <Alert severity="success" role="status">
+              Contraseña restablecida. La persona deberá cambiarla en su próximo inicio de sesión.
             </Alert>
           ) : (
             <>
               <Typography variant="body2" color="text.secondary">
-                Define una contraseña temporal. Se le pedirá cambiarla la
-                próxima vez que inicie sesión.
+                Define una contraseña temporal. Se le pedirá cambiarla la próxima vez que inicie sesión.
               </Typography>
               <PasswordField
                 fullWidth
+                required
                 label="Contraseña temporal"
+                autoComplete="new-password"
                 {...register('tempPassword')}
                 error={Boolean(errors.tempPassword)}
                 helperText={errors.tempPassword?.message}
               />
               <PasswordField
                 fullWidth
+                required
                 label="Confirmar contraseña"
+                autoComplete="new-password"
                 {...register('confirmPassword')}
                 error={Boolean(errors.confirmPassword)}
                 helperText={errors.confirmPassword?.message}
@@ -111,17 +116,13 @@ function ResetPasswordDialog({
             </>
           )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose}>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button variant="outlined" onClick={handleClose} disabled={resetPassword.isPending}>
             {success ? 'Cerrar' : 'Cancelar'}
           </Button>
           {!success && (
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={resetPassword.isPending}
-            >
-              {resetPassword.isPending ? 'Guardando...' : 'Restablecer'}
+            <Button type="submit" variant="contained" disabled={resetPassword.isPending}>
+              {resetPassword.isPending ? 'Guardando…' : 'Restablecer contraseña'}
             </Button>
           )}
         </DialogActions>
@@ -137,133 +138,104 @@ export default function UsuarioDetallePage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const { data: usuario, isLoading, isError } = useUsuarioQuery(id);
+  const { data: usuario, isLoading, isError, refetch } = useUsuarioQuery(id);
   const setEnabled = useSetEnabledUsuario(id);
   const deleteUsuario = useDeleteUsuario();
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [confirmar, setConfirmar] = useState<'eliminar' | 'desactivar' | null>(null);
+  const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando usuario...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando usuario…" />;
   if (isError || !usuario) {
-    return <Typography color="error">No se encontró el usuario.</Typography>;
+    return <ErrorCarga titulo="No se pudo abrir la cuenta de usuario." onReintentar={() => refetch()} />;
   }
+
+  const cerrar = () => {
+    setConfirmar(null);
+    setErrorAccion(null);
+  };
 
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{
-          mb: 3,
-          justifyContent: 'space-between',
-          alignItems: { xs: 'flex-start', sm: 'center' },
-        }}
-      >
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 600 }}>
-            {usuario.username}
-          </Typography>
-          {usuario.persona && (
-            <Typography
-              component={Link}
-              href={`/personas/${usuario.personaId}`}
-              variant="body2"
-              color="text.secondary"
-              sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+      <PageHeader
+        migas={[{ label: 'Usuarios', href: '/usuarios' }, { label: usuario.username }]}
+        titulo={usuario.username}
+        acciones={
+          <>
+            <Button variant="outlined" onClick={() => setResetDialogOpen(true)}>
+              Restablecer contraseña
+            </Button>
+            <Button
+              variant="outlined"
+              disabled={setEnabled.isPending}
+              onClick={() => (usuario.enabled ? setConfirmar('desactivar') : setEnabled.mutate(true))}
             >
-              {usuario.persona.nombre} {usuario.persona.apellido}
-            </Typography>
-          )}
+              {usuario.enabled ? 'Desactivar' : setEnabled.isPending ? 'Activando…' : 'Activar'}
+            </Button>
+            <Button color="error" variant="outlined" onClick={() => setConfirmar('eliminar')}>
+              Eliminar
+            </Button>
+          </>
+        }
+      >
+        <Box sx={{ mt: 1 }}>
+          <Etiqueta tono={usuario.enabled ? 'exito' : 'neutro'}>{usuario.enabled ? 'Activa' : 'Desactivada'}</Etiqueta>
         </Box>
-        <Stack direction="row" spacing={1}>
-          <Button component={Link} href="/usuarios" variant="outlined">
-            Volver
-          </Button>
-          <Button variant="outlined" onClick={() => setResetDialogOpen(true)}>
-            Restablecer contraseña
-          </Button>
-          <Button
-            variant="outlined"
-            disabled={setEnabled.isPending}
-            onClick={() => setEnabled.mutate(!usuario.enabled)}
-          >
-            {usuario.enabled ? 'Desactivar' : 'Activar'}
-          </Button>
-          <Button
-            color="error"
-            variant="outlined"
-            disabled={deleteUsuario.isPending}
-            onClick={async () => {
-              if (
-                !confirm(
-                  '¿Eliminar esta cuenta de usuario? Esto la borra también de Keycloak.',
-                )
-              ) {
-                return;
-              }
-              setErrorMessage(null);
-              try {
-                await deleteUsuario.mutateAsync(id);
-                router.push('/usuarios');
-              } catch (error) {
-                setErrorMessage(
-                  isAxiosError(error)
-                    ? (error.response?.data?.message ?? 'No se pudo eliminar el usuario.')
-                    : 'No se pudo eliminar el usuario.',
-                );
-              }
-            }}
-          >
-            Eliminar
-          </Button>
-        </Stack>
-      </Stack>
+      </PageHeader>
 
-      {errorMessage && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {errorMessage}
-        </Alert>
-      )}
-
-      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 4 } }}>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-            gap: 3,
-          }}
-        >
-          <Box>
-            <Typography variant="caption" color="text.secondary">
-              Estado
-            </Typography>
-            <Box sx={{ mt: 0.5 }}>
-              <Chip
-                label={usuario.enabled ? 'Activo' : 'Inactivo'}
-                size="small"
-                color={usuario.enabled ? 'success' : 'default'}
-              />
-            </Box>
-          </Box>
-          {usuario.persona && (
-            <Box>
-              <Typography variant="caption" color="text.secondary">
-                Rol
-              </Typography>
-              <Typography variant="body1">
-                {ROLE_LABELS[usuario.persona.rol]}
-              </Typography>
-            </Box>
-          )}
-        </Box>
+      <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 } }}>
+        <DatosLista
+          datos={[
+            {
+              label: 'Persona',
+              valor: usuario.persona ? (
+                <Link href={`/personas/${usuario.personaId}`}>
+                  {usuario.persona.nombre} {usuario.persona.apellido}
+                </Link>
+              ) : undefined,
+            },
+            { label: 'Rol', valor: usuario.persona ? ROLE_LABELS[usuario.persona.rol] : undefined },
+          ]}
+        />
       </Paper>
 
-      <ResetPasswordDialog
-        usuarioId={id}
-        open={resetDialogOpen}
-        onClose={() => setResetDialogOpen(false)}
+      <ResetPasswordDialog usuarioId={id} open={resetDialogOpen} onClose={() => setResetDialogOpen(false)} />
+
+      <ConfirmDialog
+        open={confirmar === 'desactivar'}
+        titulo={`¿Desactivar la cuenta ${usuario.username}?`}
+        descripcion="No podrá iniciar sesión hasta que la vuelvas a activar. Sus datos y expedientes se conservan."
+        etiquetaConfirmar="Desactivar cuenta"
+        destructivo={false}
+        cargando={setEnabled.isPending}
+        error={errorAccion}
+        onCerrar={cerrar}
+        onConfirmar={async () => {
+          try {
+            await setEnabled.mutateAsync(false);
+            cerrar();
+          } catch (error) {
+            setErrorAccion(mensajeError(error, 'No se pudo desactivar la cuenta.'));
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={confirmar === 'eliminar'}
+        titulo={`¿Eliminar la cuenta ${usuario.username}?`}
+        descripcion="También se borra de Keycloak y la persona perderá el acceso. Para un bloqueo temporal, usa Desactivar. Esta acción no se puede deshacer."
+        etiquetaConfirmar="Eliminar cuenta"
+        cargando={deleteUsuario.isPending}
+        error={errorAccion}
+        onCerrar={cerrar}
+        onConfirmar={async () => {
+          setErrorAccion(null);
+          try {
+            await deleteUsuario.mutateAsync(id);
+            router.push('/usuarios');
+          } catch (error) {
+            setErrorAccion(mensajeError(error, 'No se pudo eliminar la cuenta.'));
+          }
+        }}
       />
     </Box>
   );

@@ -1,10 +1,10 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { CargandoDetalle, ErrorCarga, PageHeader } from '@penalmind/ui';
 import { useSession } from '@/hooks/use-session';
 import { useExpedienteQuery, useUpdateExpediente } from '@/hooks/use-expedientes';
 import { canWrite } from '@/lib/permissions';
@@ -18,7 +18,7 @@ export default function EditarExpedientePage({
   const { id } = use(params);
   const router = useRouter();
   const { roles } = useSession();
-  const { data: expediente, isLoading, isError } = useExpedienteQuery(id);
+  const { data: expediente, isLoading, isError, refetch } = useExpedienteQuery(id);
   const updateExpediente = useUpdateExpediente(id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -28,32 +28,33 @@ export default function EditarExpedientePage({
     }
   }, [isLoading, roles, id, router]);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando expediente...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando expediente…" />;
   if (isError || !expediente) {
     return (
-      <Typography color="error">
-        No se encontró el expediente o no tienes acceso a él.
-      </Typography>
+      <ErrorCarga
+        titulo="No se pudo cargar el expediente."
+        descripcion="Puede que no exista o que no tengas acceso."
+        onReintentar={() => refetch()}
+      />
     );
   }
 
+  const cliente = expediente.cliente
+    ? `${expediente.cliente.nombres} ${expediente.cliente.apellidos}`
+    : 'Expediente';
+
   return (
     <Box>
-      <Stack
-        direction="row"
-        spacing={2}
-        sx={{ mb: 3, justifyContent: 'space-between', alignItems: 'center' }}
-      >
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          Editar expediente
-        </Typography>
-        <Button component={Link} href={`/expedientes/${id}`} variant="outlined">
-          Volver
-        </Button>
-      </Stack>
+      <PageHeader
+        migas={[
+          { label: 'Expedientes', href: '/expedientes' },
+          { label: cliente, href: `/expedientes/${id}` },
+          { label: 'Editar' },
+        ]}
+        titulo="Editar expediente"
+      />
       <ExpedienteForm
+        cancelarHref={`/expedientes/${id}`}
         defaultValues={{
           clienteId: expediente.clienteId,
           abogadoResponsableId: expediente.abogadoResponsableId ?? '',

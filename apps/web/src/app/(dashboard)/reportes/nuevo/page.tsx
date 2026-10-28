@@ -3,7 +3,8 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { isAxiosError } from 'axios';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
+import { CargandoDetalle, PageHeader } from '@penalmind/ui';
 import { ReporteForm } from '@/components/reportes/reporte-form';
 import { useCreateReporte } from '@/hooks/use-reportes';
 import { reporteFormDefaults } from '@/schemas/reporte.schema';
@@ -17,6 +18,7 @@ function NuevoReporteForm() {
 
   return (
     <ReporteForm
+      cancelarHref={expedienteId ? `/expedientes/${expedienteId}` : '/reportes'}
       defaultValues={{ ...reporteFormDefaults, expedienteId }}
       lockExpedienteId={Boolean(expedienteId)}
       submitLabel="Crear reporte"
@@ -42,10 +44,11 @@ function NuevoReporteForm() {
 export default function NuevoReportePage() {
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 600, mb: 3 }}>
-        Nuevo reporte
-      </Typography>
-      <Suspense fallback={<Typography color="text.secondary">Cargando...</Typography>}>
+      <PageHeader
+        migas={[{ label: 'Reportes', href: '/reportes' }, { label: 'Nuevo reporte' }]}
+        titulo="Nuevo reporte"
+      />
+      <Suspense fallback={<CargandoDetalle etiqueta="Cargando formulario…" />}>
         <NuevoReporteForm />
       </Suspense>
     </Box>

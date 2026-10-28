@@ -1,24 +1,22 @@
 'use client';
 
 import { use, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { isAxiosError } from 'axios';
+import { Alert, Box, Button, Typography } from '@mui/material';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+  CargandoDetalle,
+  ConfirmDialog,
+  ErrorCarga,
+  EstadoVacio,
+  Etiqueta,
+  formatFechaHora,
+  LecturaJuridica,
+  PageHeader,
+  Seccion,
+  TablaResponsiva,
+} from '@penalmind/ui';
 import { useSession } from '@/hooks/use-session';
 import {
   useDeleteDocumento,
@@ -27,7 +25,9 @@ import {
 } from '@/hooks/use-documentos';
 import { getDownloadUrl } from '@/lib/api/documentos';
 import { canDelete, canWrite } from '@/lib/permissions';
+import { mensajeError, TONO_ESTADO_OCR } from '@/lib/estados';
 import { ESTADO_OCR_LABELS } from '@/types/labels';
+import { EstadoOcr, type DocumentoVersion } from '@/types/documento';
 import { formatBytes } from '@/lib/format';
 
 export default function DocumentoDetallePage({
@@ -38,109 +38,94 @@ export default function DocumentoDetallePage({
   const { id } = use(params);
   const router = useRouter();
   const { roles } = useSession();
-  const { data: documento, isLoading, isError } = useDocumentoQuery(id);
+  const { data: documento, isLoading, isError, refetch } = useDocumentoQuery(id);
   const uploadVersion = useUploadNuevaVersion(id, documento?.expedienteId ?? '');
   const deleteDocumento = useDeleteDocumento(documento?.expedienteId ?? '');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [descargando, setDescargando] = useState<string | null>(null);
+  const [confirmar, setConfirmar] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando documento...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando documento…" />;
   if (isError || !documento) {
     return (
-      <Typography color="error">
-        No se encontró el documento o no tienes acceso a él.
-      </Typography>
+      <ErrorCarga
+        titulo="No se pudo abrir el documento."
+        descripcion="Puede que no exista o que no tengas acceso al expediente."
+        onReintentar={() => refetch()}
+      />
     );
   }
 
-  const versionesOrdenadas = [...documento.versiones].sort(
-    (a, b) => b.version - a.version,
-  );
+  const versionesOrdenadas = [...documento.versiones].sort((a, b) => b.version - a.version);
   const ultima = versionesOrdenadas[0];
+  const cliente = documento.expediente?.cliente
+    ? `${documento.expediente.cliente.nombres} ${documento.expediente.cliente.apellidos}`
+    : 'Expediente';
+
+  const descargar = async (version: DocumentoVersion) => {
+    setDescargando(version.id);
+    setErrorMessage(null);
+    try {
+      const url = await getDownloadUrl(id, version.id);
+      window.open(url, '_blank', 'noopener');
+    } catch (error) {
+      setErrorMessage(mensajeError(error, 'No se pudo generar el enlace de descarga. Inténtalo de nuevo.'));
+    } finally {
+      setDescargando(null);
+    }
+  };
 
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{
-          mb: 3,
-          justifyContent: 'space-between',
-          alignItems: { xs: 'flex-start', sm: 'center' },
-        }}
-      >
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 600 }}>
-            {documento.nombre}
-          </Typography>
-          <Typography
-            component={Link}
-            href={`/expedientes/${documento.expedienteId}`}
-            variant="body2"
-            color="text.secondary"
-            sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
-          >
-            Ver expediente
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={1}>
-          {canWrite(roles) && (
-            <>
-              <input
-                type="file"
-                ref={fileInputRef}
-                hidden
-                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!file) return;
-                  setErrorMessage(null);
-                  try {
-                    await uploadVersion.mutateAsync(file);
-                  } catch (error) {
-                    setErrorMessage(
-                      isAxiosError(error)
-                        ? (error.response?.data?.message ?? 'No se pudo subir la nueva versión.')
-                        : 'No se pudo subir la nueva versión.',
-                    );
-                  }
-                }}
-              />
-              <Button
-                variant="outlined"
-                disabled={uploadVersion.isPending}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {uploadVersion.isPending ? 'Subiendo...' : 'Subir nueva versión'}
+      <PageHeader
+        migas={[
+          { label: 'Expedientes', href: '/expedientes' },
+          { label: cliente, href: `/expedientes/${documento.expedienteId}` },
+          { label: documento.nombre },
+        ]}
+        titulo={documento.nombre}
+        descripcion={documento.categoria ? `Categoría: ${documento.categoria}` : undefined}
+        acciones={
+          <>
+            {canWrite(roles) && (
+              <>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  hidden
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setErrorMessage(null);
+                    try {
+                      await uploadVersion.mutateAsync(file);
+                    } catch (error) {
+                      setErrorMessage(mensajeError(error, 'No se pudo subir la nueva versión. Revisa el tamaño y el formato.'));
+                    }
+                  }}
+                />
+                <Button
+                  variant="outlined"
+                  startIcon={<UploadFileOutlined />}
+                  disabled={uploadVersion.isPending}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {uploadVersion.isPending ? 'Subiendo…' : 'Subir nueva versión'}
+                </Button>
+              </>
+            )}
+            {canDelete(roles) && (
+              <Button color="error" variant="outlined" onClick={() => setConfirmar(true)}>
+                Eliminar
               </Button>
-            </>
-          )}
-          {canDelete(roles) && (
-            <Button
-              color="error"
-              variant="outlined"
-              disabled={deleteDocumento.isPending}
-              onClick={async () => {
-                if (
-                  !confirm(
-                    '¿Eliminar este documento y todas sus versiones? Esta acción no se puede deshacer.',
-                  )
-                ) {
-                  return;
-                }
-                await deleteDocumento.mutateAsync(id);
-                router.push(`/expedientes/${documento.expedienteId}`);
-              }}
-            >
-              Eliminar
-            </Button>
-          )}
-        </Stack>
-      </Stack>
+            )}
+          </>
+        }
+      />
 
       {errorMessage && (
         <Alert severity="error" sx={{ mb: 3 }}>
@@ -148,75 +133,103 @@ export default function DocumentoDetallePage({
         </Alert>
       )}
 
-      {documento.categoria && (
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
-          Categoría: {documento.categoria}
-        </Typography>
-      )}
+      <Seccion id="versiones" titulo="Versiones">
+        <TablaResponsiva
+          etiqueta="Versiones del documento"
+          filas={versionesOrdenadas}
+          obtenerClave={(v) => v.id}
+          columnas={[
+            { clave: 'version', encabezado: 'Versión', principal: true, celda: (v) => `Versión ${v.version}` },
+            {
+              clave: 'archivo',
+              encabezado: 'Archivo',
+              esencial: true,
+              celda: (v) => <Box component="span" sx={{ overflowWrap: 'anywhere' }}>{v.nombreOriginal}</Box>,
+            },
+            { clave: 'tamano', encabezado: 'Tamaño', numerica: true, alinear: 'right', celda: (v) => formatBytes(v.tamanoBytes) },
+            {
+              clave: 'subido',
+              encabezado: 'Subido',
+              esencial: true,
+              celda: (v) => `${formatFechaHora(v.createdAt)}${v.subidoPorNombre ? `, ${v.subidoPorNombre}` : ''}`,
+            },
+            {
+              clave: 'ocr',
+              encabezado: 'Texto',
+              esencial: true,
+              celda: (v) => <Etiqueta tono={TONO_ESTADO_OCR[v.estadoOcr]}>{ESTADO_OCR_LABELS[v.estadoOcr]}</Etiqueta>,
+            },
+            {
+              clave: 'acciones',
+              encabezado: 'Acciones',
+              esencial: true,
+              celda: (v) => (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<DownloadOutlined />}
+                  disabled={descargando === v.id}
+                  onClick={() => descargar(v)}
+                  aria-label={`Descargar versión ${v.version}`}
+                >
+                  {descargando === v.id ? 'Generando…' : 'Descargar'}
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </Seccion>
 
-      <TableContainer component={Paper} variant="outlined">
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Versión</TableCell>
-              <TableCell>Archivo</TableCell>
-              <TableCell>Tamaño</TableCell>
-              <TableCell>Subido</TableCell>
-              <TableCell>OCR</TableCell>
-              <TableCell />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {versionesOrdenadas.map((version) => (
-              <TableRow key={version.id} hover>
-                <TableCell>v{version.version}</TableCell>
-                <TableCell>{version.nombreOriginal}</TableCell>
-                <TableCell>{formatBytes(version.tamanoBytes)}</TableCell>
-                <TableCell>
-                  {version.subidoPorNombre || '—'}
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    label={ESTADO_OCR_LABELS[version.estadoOcr]}
-                    size="small"
-                    color={version.estadoOcr === 'COMPLETADO' ? 'success' : 'default'}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Button
-                    size="small"
-                    disabled={descargando === version.id}
-                    onClick={async () => {
-                      setDescargando(version.id);
-                      try {
-                        const url = await getDownloadUrl(id, version.id);
-                        window.open(url, '_blank');
-                      } finally {
-                        setDescargando(null);
-                      }
-                    }}
-                  >
-                    {descargando === version.id ? 'Generando...' : 'Descargar'}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      {ultima?.textoExtraido && (
-        <Box sx={{ mt: 4 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-            Texto extraído (última versión)
-          </Typography>
-          <Paper variant="outlined" sx={{ p: 3, maxHeight: 400, overflow: 'auto' }}>
-            <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-              {ultima.textoExtraido}
+      <Seccion id="texto" titulo="Texto extraído">
+        {ultima?.textoExtraido ? (
+          <>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              De la versión {ultima.version}. Es el texto que usa el análisis con IA.
             </Typography>
-          </Paper>
-        </Box>
-      )}
+            <LecturaJuridica preservarSaltos desplazable etiqueta="Texto extraído del documento">
+              {ultima.textoExtraido}
+            </LecturaJuridica>
+          </>
+        ) : (
+          <EstadoVacio
+            compacto
+            titulo={
+              ultima?.estadoOcr === EstadoOcr.PROCESANDO || ultima?.estadoOcr === EstadoOcr.PENDIENTE
+                ? 'Extrayendo el texto…'
+                : 'Este documento no tiene texto extraído'
+            }
+            descripcion={
+              ultima?.estadoOcr === EstadoOcr.SIN_TEXTO
+                ? 'Parece un escaneo sin texto reconocible. Sube una versión con mejor resolución.'
+                : ultima?.estadoOcr === EstadoOcr.FALLIDO
+                  ? 'La extracción falló. Sube una nueva versión para reintentarlo.'
+                  : 'El texto aparecerá aquí en cuanto termine el reconocimiento.'
+            }
+          />
+        )}
+      </Seccion>
+
+      <ConfirmDialog
+        open={confirmar}
+        titulo={`¿Eliminar “${documento.nombre}”?`}
+        descripcion={`Se borrarán sus ${documento.versiones.length} ${documento.versiones.length === 1 ? 'versión' : 'versiones'} y el texto extraído. Esta acción no se puede deshacer.`}
+        etiquetaConfirmar="Eliminar documento"
+        cargando={deleteDocumento.isPending}
+        error={errorEliminar}
+        onCerrar={() => {
+          setConfirmar(false);
+          setErrorEliminar(null);
+        }}
+        onConfirmar={async () => {
+          setErrorEliminar(null);
+          try {
+            await deleteDocumento.mutateAsync(id);
+            router.push(`/expedientes/${documento.expedienteId}`);
+          } catch (error) {
+            setErrorEliminar(mensajeError(error, 'No se pudo eliminar el documento.'));
+          }
+        }}
+      />
     </Box>
   );
 }
