@@ -23,6 +23,7 @@ module.exports = {
     { name: 'jurisprudencia' },
     { name: 'ia' },
     { name: 'reportes' },
+    { name: 'ui' },
   ],
 
   // No se permite escribir un scope libre: debe elegirse de la lista de arriba

@@ -1,0 +1,32 @@
+{
+  "name": "@penalmind/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de diseño de PenalMind: tokens CSS, tema de MUI y componentes base.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^9.2.0",
+    "@mui/material": "^9.2.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "eslint": "^9",
+    "typescript": "^5",
+    "typescript-eslint": "^8.20.0"
+  }
+}
