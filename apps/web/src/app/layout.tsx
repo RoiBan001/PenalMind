@@ -33,6 +33,8 @@ export const metadata: Metadata = {
     "Plataforma LegalTech impulsada por IA para el análisis de expedientes en Derecho Penal Colombiano.",
 };
 
+// Unica excepcion a "solo tokens": <meta name="theme-color"> no admite
+// variables CSS. Deben coincidir con --pm-lienzo (claro/oscuro).
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F4F5F7" },

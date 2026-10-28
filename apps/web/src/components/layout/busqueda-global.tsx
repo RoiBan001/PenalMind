@@ -202,6 +202,7 @@ export function BusquedaGlobal() {
       </IconButton>
       <Dialog fullScreen open={dialogo} onClose={() => setDialogo(false)} aria-label="Buscar">
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', p: 1.5, borderBottom: '1px solid var(--pm-borde)' }}>
+          {/* autoFocus justificado: la persona acaba de tocar "Buscar". */}
           <Buscador autoFocus onElegir={() => setDialogo(false)} />
           <IconButton aria-label="Cerrar búsqueda" onClick={() => setDialogo(false)}>
             <CloseOutlined />
