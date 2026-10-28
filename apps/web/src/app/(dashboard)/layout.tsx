@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { Box } from '@mui/material';
+import { CargandoDetalle } from '@penalmind/ui';
 import { Header } from '@/components/layout/header';
 import { Sidebar } from '@/components/layout/sidebar';
 import { SaltarContenido } from '@/components/layout/saltar-contenido';
@@ -26,7 +28,10 @@ export default function DashboardLayout({
           outline: 'none',
         }}
       >
-        <Box sx={{ maxWidth: 1240, mx: 'auto' }}>{children}</Box>
+        <Box sx={{ maxWidth: 1240, mx: 'auto' }}>
+          {/* Requerido por useSearchParams (filtros en la URL) en el prerender. */}
+          <Suspense fallback={<CargandoDetalle />}>{children}</Suspense>
+        </Box>
       </Box>
     </Box>
   );

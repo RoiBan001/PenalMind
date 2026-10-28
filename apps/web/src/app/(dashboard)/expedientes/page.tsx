@@ -1,123 +1,180 @@
 'use client';
 
-import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { Box, Button, Tab, Tabs } from '@mui/material';
+import AddOutlined from '@mui/icons-material/AddOutlined';
 import {
-  Box,
-  Button,
-  Chip,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+  BadgePlazo,
+  CampoBusqueda,
+  CargandoLista,
+  EstadoVacio,
+  ErrorCarga,
+  Etiqueta,
+  PageHeader,
+  Radicado,
+  TablaResponsiva,
+  type Columna,
+} from '@penalmind/ui';
 import { useSession } from '@/hooks/use-session';
 import { useExpedientesQuery } from '@/hooks/use-expedientes';
+import { useProximasAudiencias } from '@/hooks/use-actuaciones';
+import { useFiltroUrl } from '@/hooks/use-filtro-url';
 import { canWrite } from '@/lib/permissions';
-import { EstadoExpediente } from '@/types/expediente';
+import { TONO_ESTADO_EXPEDIENTE } from '@/lib/estados';
+import { EstadoExpediente, type Expediente } from '@/types/expediente';
 import { ESTADO_EXPEDIENTE_LABELS, ETAPA_PROCESAL_LABELS } from '@/types/labels';
+
+const nombreCliente = (e: Expediente) =>
+  e.cliente ? `${e.cliente.nombres} ${e.cliente.apellidos}` : 'Sin cliente';
+
+const normalizar = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export default function ExpedientesPage() {
   const { roles } = useSession();
-  const { data: expedientes, isLoading, isError } = useExpedientesQuery();
+  const { data: expedientes, isLoading, isError, refetch } = useExpedientesQuery();
+  const [q, setQ] = useFiltroUrl('q');
+  const [estado, setEstado] = useState<EstadoExpediente | 'TODOS'>(EstadoExpediente.ACTIVO);
+  const { porExpediente } = useProximasAudiencias((expedientes ?? []).map((e) => e.id));
+
+  const conteo = useMemo(() => {
+    const c = new Map<string, number>();
+    (expedientes ?? []).forEach((e) => c.set(e.estado, (c.get(e.estado) ?? 0) + 1));
+    return c;
+  }, [expedientes]);
+
+  const filtrados = useMemo(() => {
+    const termino = normalizar(q.trim());
+    return (expedientes ?? []).filter(
+      (e) =>
+        (estado === 'TODOS' || e.estado === estado) &&
+        (!termino ||
+          normalizar(
+            [nombreCliente(e), e.numeroRadicado, e.numeroRadicado?.replace(/\D/g, ''), e.delito].join(' '),
+          ).includes(termino)),
+    );
+  }, [expedientes, q, estado]);
+
+  const columnas: Columna<Expediente>[] = [
+    { clave: 'cliente', encabezado: 'Cliente', principal: true, celda: nombreCliente },
+    {
+      clave: 'radicado',
+      encabezado: 'Radicado',
+      esencial: true,
+      numerica: true,
+      celda: (e) => <Radicado valor={e.numeroRadicado} tamano="sm" />,
+    },
+    { clave: 'delito', encabezado: 'Delito', celda: (e) => e.delito || '—' },
+    { clave: 'etapa', encabezado: 'Etapa', esencial: true, celda: (e) => ETAPA_PROCESAL_LABELS[e.etapaProcesal] },
+    {
+      clave: 'plazo',
+      encabezado: 'Próxima audiencia',
+      esencial: true,
+      celda: (e) => {
+        const audiencia = porExpediente.get(e.id);
+        return audiencia ? <BadgePlazo fecha={audiencia.fecha} /> : '—';
+      },
+    },
+    {
+      clave: 'responsable',
+      encabezado: 'Responsable',
+      celda: (e) =>
+        e.abogadoResponsable ? `${e.abogadoResponsable.nombre} ${e.abogadoResponsable.apellido}` : '—',
+    },
+    {
+      clave: 'estado',
+      encabezado: 'Estado',
+      celda: (e) => <Etiqueta tono={TONO_ESTADO_EXPEDIENTE[e.estado]}>{ESTADO_EXPEDIENTE_LABELS[e.estado]}</Etiqueta>,
+    },
+  ];
 
   return (
     <Box>
-      <Box
-        sx={{
-          mb: 3,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          Expedientes
-        </Typography>
-        {canWrite(roles) && (
-          <Button
-            component={Link}
-            href="/expedientes/nuevo"
-            variant="contained"
-          >
-            Nuevo expediente
-          </Button>
-        )}
-      </Box>
+      <PageHeader
+        titulo="Expedientes"
+        descripcion="Casos asignados a ti o compartidos contigo."
+        acciones={
+          canWrite(roles) && (
+            <Button href="/expedientes/nuevo" variant="contained" startIcon={<AddOutlined />}>
+              Nuevo expediente
+            </Button>
+          )
+        }
+      />
 
-      {isLoading && (
-        <Typography color="text.secondary">Cargando expedientes...</Typography>
-      )}
+      {isLoading && <CargandoLista etiqueta="Cargando expedientes…" />}
       {isError && (
-        <Typography color="error">
-          No se pudieron cargar los expedientes.
-        </Typography>
+        <ErrorCarga titulo="No se pudieron cargar los expedientes." onReintentar={() => refetch()} />
       )}
       {expedientes && expedientes.length === 0 && (
-        <Typography color="text.secondary">
-          Todavía no tienes expedientes asignados o compartidos.
-        </Typography>
+        <EstadoVacio
+          titulo="Aún no tienes expedientes"
+          descripcion="Crea el primero para registrar actuaciones, subir documentos y analizarlo con IA."
+          accion={
+            canWrite(roles) && (
+              <Button href="/expedientes/nuevo" variant="contained">
+                Crear expediente
+              </Button>
+            )
+          }
+        />
       )}
 
       {expedientes && expedientes.length > 0 && (
-        <TableContainer component={Paper} variant="outlined">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Cliente</TableCell>
-                <TableCell>Radicado</TableCell>
-                <TableCell>Etapa procesal</TableCell>
-                <TableCell>Responsable</TableCell>
-                <TableCell>Estado</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {expedientes.map((expediente) => (
-                <TableRow key={expediente.id} hover>
-                  <TableCell>
-                    <Typography
-                      component={Link}
-                      href={`/expedientes/${expediente.id}`}
-                      color="text.primary"
-                      sx={{
-                        fontWeight: 500,
-                        textDecoration: 'none',
-                        '&:hover': { textDecoration: 'underline' },
-                      }}
-                    >
-                      {expediente.cliente
-                        ? `${expediente.cliente.nombres} ${expediente.cliente.apellidos}`
-                        : '—'}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>{expediente.numeroRadicado || '—'}</TableCell>
-                  <TableCell>
-                    {ETAPA_PROCESAL_LABELS[expediente.etapaProcesal]}
-                  </TableCell>
-                  <TableCell>
-                    {expediente.abogadoResponsable
-                      ? `${expediente.abogadoResponsable.nombre} ${expediente.abogadoResponsable.apellido}`
-                      : '—'}
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={ESTADO_EXPEDIENTE_LABELS[expediente.estado]}
-                      size="small"
-                      color={
-                        expediente.estado === EstadoExpediente.ACTIVO
-                          ? 'success'
-                          : 'default'
-                      }
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <>
+          <Tabs
+            value={estado}
+            onChange={(_, v) => setEstado(v)}
+            variant="scrollable"
+            allowScrollButtonsMobile
+            aria-label="Filtrar por estado"
+            sx={{ mb: 2 }}
+          >
+            {[...Object.values(EstadoExpediente), 'TODOS' as const].map((valor) => (
+              <Tab
+                key={valor}
+                value={valor}
+                label={`${valor === 'TODOS' ? 'Todos' : ESTADO_EXPEDIENTE_LABELS[valor]} (${
+                  valor === 'TODOS' ? expedientes.length : (conteo.get(valor) ?? 0)
+                })`}
+              />
+            ))}
+          </Tabs>
+          <CampoBusqueda
+            etiqueta="Filtrar por cliente, radicado o delito"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            sx={{ mb: 2, width: { xs: '100%', sm: 420 } }}
+          />
+          {filtrados.length === 0 ? (
+            <EstadoVacio
+              compacto
+              titulo="Ningún expediente coincide"
+              descripcion={q ? `No hay resultados para “${q}” en esta pestaña.` : 'No hay expedientes en este estado.'}
+              accion={
+                (q || estado !== 'TODOS') && (
+                  <Button
+                    variant="outlined"
+                    onClick={() => {
+                      setQ('');
+                      setEstado('TODOS');
+                    }}
+                  >
+                    Ver todos los expedientes
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <TablaResponsiva
+              etiqueta="Expedientes"
+              columnas={columnas}
+              filas={filtrados}
+              obtenerClave={(e) => e.id}
+              obtenerHref={(e) => `/expedientes/${e.id}`}
+            />
+          )}
+        </>
       )}
     </Box>
   );

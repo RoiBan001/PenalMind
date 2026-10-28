@@ -1,27 +1,36 @@
 'use client';
 
 import { use, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { isAxiosError } from 'axios';
+import { Box, Button } from '@mui/material';
+import AddOutlined from '@mui/icons-material/AddOutlined';
 import {
-  Alert,
-  Box,
-  Button,
-  List,
-  ListItemButton,
-  Stack,
-  Typography,
-} from '@mui/material';
+  CargandoDetalle,
+  Caratula,
+  ConfirmDialog,
+  ErrorCarga,
+  EstadoVacio,
+  Etiqueta,
+  ListaRegistros,
+  Radicado,
+  Seccion,
+} from '@penalmind/ui';
 import { useSession } from '@/hooks/use-session';
 import { useDeleteExpediente, useExpedienteQuery } from '@/hooks/use-expedientes';
 import { useReportesQuery } from '@/hooks/use-reportes';
+import { proximaAudiencia, useActuacionesQuery } from '@/hooks/use-actuaciones';
 import { canDelete, canWrite } from '@/lib/permissions';
+import { mensajeError, TONO_ESTADO_EXPEDIENTE, TONO_ESTADO_REPORTE } from '@/lib/estados';
 import { ExpedienteFicha } from '@/components/expedientes/expediente-ficha';
 import { ActuacionesSection } from '@/components/expedientes/actuaciones-section';
 import { AnalisisIaSection } from '@/components/expedientes/analisis-ia-section';
 import { DocumentosSection } from '@/components/documentos/documentos-section';
-import { ESTADO_REPORTE_LABELS, TIPO_REPORTE_LABELS } from '@/types/labels';
+import {
+  ESTADO_EXPEDIENTE_LABELS,
+  ESTADO_REPORTE_LABELS,
+  ETAPA_PROCESAL_LABELS,
+  TIPO_REPORTE_LABELS,
+} from '@/types/labels';
 
 export default function ExpedienteDetallePage({
   params,
@@ -31,102 +40,69 @@ export default function ExpedienteDetallePage({
   const { id } = use(params);
   const router = useRouter();
   const { roles } = useSession();
-  const { data: expediente, isLoading, isError } = useExpedienteQuery(id);
+  const { data: expediente, isLoading, isError, refetch } = useExpedienteQuery(id);
   const { data: reportes } = useReportesQuery(id);
+  const { data: actuaciones } = useActuacionesQuery(id);
   const deleteExpediente = useDeleteExpediente();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [confirmar, setConfirmar] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
 
-  if (isLoading) {
-    return <Typography color="text.secondary">Cargando expediente...</Typography>;
-  }
+  if (isLoading) return <CargandoDetalle etiqueta="Cargando expediente…" />;
   if (isError || !expediente) {
     return (
-      <Typography color="error">
-        No se encontró el expediente o no tienes acceso a él.
-      </Typography>
+      <ErrorCarga
+        titulo="No se pudo abrir el expediente."
+        descripcion="Puede que no exista o que no tengas acceso. Si crees que es un error, inténtalo de nuevo."
+        onReintentar={() => refetch()}
+      />
     );
   }
 
+  const cliente = expediente.cliente
+    ? `${expediente.cliente.nombres} ${expediente.cliente.apellidos}`
+    : 'Expediente sin cliente';
+  const audiencia = proximaAudiencia(actuaciones);
+  const radicadoTexto = expediente.numeroRadicado ?? 'sin radicado';
+
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{
-          mb: 3,
-          justifyContent: 'space-between',
-          alignItems: { xs: 'flex-start', sm: 'center' },
-        }}
-      >
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 600 }}>
-            {expediente.cliente
-              ? `${expediente.cliente.nombres} ${expediente.cliente.apellidos}`
-              : 'Expediente'}
-          </Typography>
-          {expediente.cliente && (
-            <Typography
-              component={Link}
-              href={`/clientes/${expediente.clienteId}`}
-              variant="body2"
-              color="text.secondary"
-              sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
-            >
-              Ver cliente
-            </Typography>
-          )}
-        </Box>
-        <Stack direction="row" spacing={1}>
-          <Button component={Link} href="/expedientes" variant="outlined">
-            Volver
-          </Button>
-          {canWrite(roles) && (
-            <Button
-              component={Link}
-              href={`/expedientes/${id}/editar`}
-              variant="outlined"
-            >
-              Editar
-            </Button>
-          )}
-          {canDelete(roles) && (
-            <Button
-              color="error"
-              variant="outlined"
-              disabled={deleteExpediente.isPending}
-              onClick={async () => {
-                if (
-                  !confirm(
-                    '¿Eliminar este expediente? Esta acción no se puede deshacer.',
-                  )
-                ) {
-                  return;
-                }
-                setErrorMessage(null);
-                try {
-                  await deleteExpediente.mutateAsync(id);
-                  router.push('/expedientes');
-                } catch (error) {
-                  setErrorMessage(
-                    isAxiosError(error)
-                      ? (error.response?.data?.message ??
-                          'No se pudo eliminar el expediente.')
-                      : 'No se pudo eliminar el expediente.',
-                  );
-                }
-              }}
-            >
-              Eliminar
-            </Button>
-          )}
-        </Stack>
-      </Stack>
-
-      {errorMessage && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {errorMessage}
-        </Alert>
-      )}
+      <Caratula
+        migas={[{ label: 'Expedientes', href: '/expedientes' }, { label: cliente }]}
+        titulo={cliente}
+        radicado={<Radicado valor={expediente.numeroRadicado} tamano="lg" />}
+        etiquetas={
+          <>
+            <Etiqueta tono={TONO_ESTADO_EXPEDIENTE[expediente.estado]}>
+              {ESTADO_EXPEDIENTE_LABELS[expediente.estado]}
+            </Etiqueta>
+            <Etiqueta tono="neutro">{ETAPA_PROCESAL_LABELS[expediente.etapaProcesal]}</Etiqueta>
+          </>
+        }
+        datos={[
+          { label: 'Delito', valor: expediente.delito || '—' },
+          {
+            label: 'Responsable',
+            valor: expediente.abogadoResponsable
+              ? `${expediente.abogadoResponsable.nombre} ${expediente.abogadoResponsable.apellido}`
+              : 'Sin asignar',
+          },
+        ]}
+        acciones={
+          <>
+            {canWrite(roles) && (
+              <Button href={`/expedientes/${id}/editar`} variant="outlined">
+                Editar
+              </Button>
+            )}
+            {canDelete(roles) && (
+              <Button color="error" variant="outlined" onClick={() => setConfirmar(true)}>
+                Eliminar
+              </Button>
+            )}
+          </>
+        }
+        plazo={audiencia ? { fecha: audiencia.fecha, descripcion: 'Próxima audiencia' } : null}
+      />
 
       <ExpedienteFicha expediente={expediente} />
 
@@ -136,51 +112,59 @@ export default function ExpedienteDetallePage({
 
       <AnalisisIaSection expedienteId={id} canContribute={canWrite(roles)} />
 
-      <Box sx={{ mt: 5 }}>
-        <Stack
-          direction="row"
-          sx={{ mb: 1, justifyContent: 'space-between', alignItems: 'center' }}
-        >
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Reportes
-          </Typography>
-          {canWrite(roles) && (
-            <Button
-              component={Link}
-              href={`/reportes/nuevo?expedienteId=${id}`}
-              size="small"
-            >
-              + Nuevo reporte
+      <Seccion
+        id="reportes"
+        titulo="Reportes"
+        acciones={
+          canWrite(roles) && (
+            <Button href={`/reportes/nuevo?expedienteId=${id}`} startIcon={<AddOutlined />}>
+              Nuevo reporte
             </Button>
-          )}
-        </Stack>
-
+          )
+        }
+      >
         {reportes && reportes.length === 0 && (
-          <Typography variant="body2" color="text.secondary">
-            Este expediente todavía no tiene reportes.
-          </Typography>
+          <EstadoVacio
+            compacto
+            titulo="Este expediente aún no tiene reportes"
+            descripcion="Registra informes de seguimiento, periciales o de audiencia para el cliente."
+          />
         )}
-
         {reportes && reportes.length > 0 && (
-          <List sx={{ border: 1, borderColor: 'divider', borderRadius: 1, py: 0 }}>
-            {reportes.map((reporte) => (
-              <ListItemButton
-                key={reporte.id}
-                component={Link}
-                href={`/reportes/${reporte.id}`}
-                divider
-                sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}
-              >
-                <Typography sx={{ fontWeight: 500 }}>{reporte.titulo}</Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {TIPO_REPORTE_LABELS[reporte.tipo]} ·{' '}
-                  {ESTADO_REPORTE_LABELS[reporte.estado]}
-                </Typography>
-              </ListItemButton>
-            ))}
-          </List>
+          <ListaRegistros
+            etiqueta="Reportes del expediente"
+            registros={reportes.map((r) => ({
+              clave: r.id,
+              href: `/reportes/${r.id}`,
+              titulo: r.titulo,
+              detalle: TIPO_REPORTE_LABELS[r.tipo],
+              extra: <Etiqueta tono={TONO_ESTADO_REPORTE[r.estado]}>{ESTADO_REPORTE_LABELS[r.estado]}</Etiqueta>,
+            }))}
+          />
         )}
-      </Box>
+      </Seccion>
+
+      <ConfirmDialog
+        open={confirmar}
+        titulo={`¿Eliminar el expediente ${radicadoTexto}?`}
+        descripcion={`Se borrarán también sus actuaciones, documentos y reportes de ${cliente}. Esta acción no se puede deshacer.`}
+        etiquetaConfirmar="Eliminar expediente"
+        cargando={deleteExpediente.isPending}
+        error={errorEliminar}
+        onCerrar={() => {
+          setConfirmar(false);
+          setErrorEliminar(null);
+        }}
+        onConfirmar={async () => {
+          setErrorEliminar(null);
+          try {
+            await deleteExpediente.mutateAsync(id);
+            router.push('/expedientes');
+          } catch (error) {
+            setErrorEliminar(mensajeError(error, 'No se pudo eliminar el expediente.'));
+          }
+        }}
+      />
     </Box>
   );
 }

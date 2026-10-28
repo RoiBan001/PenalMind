@@ -1,21 +1,23 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { isAxiosError } from 'axios';
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  List,
-  ListItemButton,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material';
+import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
+import { EstadoVacio, Etiqueta, LecturaJuridica, ListaRegistros, Seccion } from '@penalmind/ui';
 import { useAnalizarExpediente } from '@/hooks/use-analisis';
+import { mensajeError } from '@/lib/estados';
 import { TIPO_JURISPRUDENCIA_LABELS } from '@/types/labels';
+
+function Bloque({ titulo, children }: { titulo: string; children: string }) {
+  return (
+    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+      <Typography variant="h3" sx={{ mb: 1.5 }}>
+        {titulo}
+      </Typography>
+      <LecturaJuridica preservarSaltos>{children}</LecturaJuridica>
+    </Paper>
+  );
+}
 
 export function AnalisisIaSection({
   expedienteId,
@@ -27,123 +29,92 @@ export function AnalisisIaSection({
   const analizar = useAnalizarExpediente(expedienteId);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  return (
-    <Box sx={{ mt: 5 }}>
-      <Stack
-        direction="row"
-        sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center' }}
-      >
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          Análisis con IA
-        </Typography>
-        {canContribute && (
-          <Button
-            size="small"
-            variant="outlined"
-            disabled={analizar.isPending}
-            onClick={async () => {
-              setErrorMessage(null);
-              try {
-                await analizar.mutateAsync();
-              } catch (error) {
-                setErrorMessage(
-                  isAxiosError(error)
-                    ? (error.response?.data?.message ??
-                        'No se pudo generar el análisis.')
-                    : 'No se pudo generar el análisis.',
-                );
-              }
-            }}
-          >
-            {analizar.isPending ? 'Analizando...' : 'Analizar'}
-          </Button>
-        )}
-      </Stack>
+  const ejecutar = async () => {
+    setErrorMessage(null);
+    try {
+      await analizar.mutateAsync();
+    } catch (error) {
+      setErrorMessage(mensajeError(error, 'No se pudo generar el análisis. Inténtalo de nuevo en unos minutos.'));
+    }
+  };
 
-      {!analizar.data && !analizar.isPending && !errorMessage && (
-        <Typography color="text.secondary">
-          Genera un análisis a partir de los documentos del expediente: hechos,
-          tipificación penal preliminar y jurisprudencia relacionada.
-        </Typography>
+  return (
+    <Seccion
+      id="analisis"
+      titulo="Análisis con IA"
+      acciones={
+        canContribute &&
+        analizar.data && (
+          <Button variant="outlined" onClick={ejecutar} disabled={analizar.isPending}>
+            {analizar.isPending ? 'Analizando…' : 'Volver a analizar'}
+          </Button>
+        )
+      }
+    >
+      {!analizar.data && !analizar.isPending && (
+        <EstadoVacio
+          compacto
+          titulo="Analiza el caso con IA"
+          descripcion="A partir de los documentos del expediente: hechos, tipificación penal preliminar y jurisprudencia colombiana relacionada."
+          accion={
+            canContribute && (
+              <Button variant="contained" startIcon={<AutoAwesomeOutlined />} onClick={ejecutar}>
+                Analizar expediente
+              </Button>
+            )
+          }
+        />
       )}
 
       {analizar.isPending && (
-        <Typography color="text.secondary">
-          Extrayendo hechos y buscando precedentes relevantes, esto puede tardar un
-          momento...
-        </Typography>
+        <Paper variant="outlined" sx={{ p: 3 }} aria-busy="true" aria-live="polite">
+          <Typography sx={{ mb: 1.5 }}>Extrayendo hechos y buscando precedentes relevantes…</Typography>
+          <LinearProgress aria-label="Analizando expediente" />
+        </Paper>
       )}
 
-      {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+      {errorMessage && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {errorMessage}
+        </Alert>
+      )}
 
-      {analizar.data && (
-        <Stack spacing={3}>
-          <Paper variant="outlined" sx={{ p: 3 }}>
-            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-              Hechos
-            </Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap' }}>
-              {analizar.data.hechos}
-            </Typography>
-          </Paper>
-
-          <Paper variant="outlined" sx={{ p: 3 }}>
-            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-              Tipificación penal preliminar
-            </Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap' }}>
-              {analizar.data.tipificacionPenal}
-            </Typography>
-          </Paper>
-
-          <Paper variant="outlined" sx={{ p: 3 }}>
-            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-              Informe comparativo
-            </Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap' }}>
-              {analizar.data.informe}
-            </Typography>
-          </Paper>
+      {analizar.data && !analizar.isPending && (
+        <Stack spacing={2}>
+          <Box>
+            <Etiqueta tono="laton" icono={<AutoAwesomeOutlined aria-hidden />}>
+              Generado con IA, verifícalo antes de usarlo
+            </Etiqueta>
+          </Box>
+          <Bloque titulo="Hechos">{analizar.data.hechos}</Bloque>
+          <Bloque titulo="Tipificación penal preliminar">{analizar.data.tipificacionPenal}</Bloque>
+          <Bloque titulo="Informe comparativo">{analizar.data.informe}</Bloque>
 
           <Box>
-            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
+            <Typography variant="h3" sx={{ mb: 1.5 }}>
               Precedentes considerados
             </Typography>
             {analizar.data.precedentes.length === 0 ? (
-              <Typography color="text.secondary">
-                No se encontraron precedentes relacionados en el acervo de
-                jurisprudencia.
-              </Typography>
+              <EstadoVacio
+                compacto
+                titulo="Sin precedentes relacionados"
+                descripcion="No se encontró jurisprudencia aplicable en el acervo. Prueba sincronizar la jurisprudencia o agregar documentos al expediente."
+              />
             ) : (
-              <List sx={{ border: 1, borderColor: 'divider', borderRadius: 1, py: 0 }}>
-                {analizar.data.precedentes.map((precedente) => (
-                  <ListItemButton
-                    key={precedente.id}
-                    component={Link}
-                    href={`/jurisprudencia/${precedente.id}`}
-                    divider
-                    sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}
-                  >
-                    <Box>
-                      <Typography sx={{ fontWeight: 500 }}>
-                        {precedente.identificador}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {TIPO_JURISPRUDENCIA_LABELS[precedente.tipo]}
-                        {precedente.tema ? ` · ${precedente.tema}` : ''}
-                      </Typography>
-                    </Box>
-                    <Chip
-                      label={`${Math.round((1 - precedente.distancia) * 100)}% relevante`}
-                      size="small"
-                    />
-                  </ListItemButton>
-                ))}
-              </List>
+              <ListaRegistros
+                etiqueta="Precedentes considerados"
+                registros={analizar.data.precedentes.map((p) => ({
+                  clave: p.id,
+                  href: `/jurisprudencia/${p.id}`,
+                  titulo: p.identificador,
+                  detalle: [TIPO_JURISPRUDENCIA_LABELS[p.tipo], p.tema].filter(Boolean).join(', '),
+                  extra: <Etiqueta tono="neutro">{Math.round((1 - p.distancia) * 100)}% relevante</Etiqueta>,
+                }))}
+              />
             )}
           </Box>
         </Stack>
       )}
-    </Box>
+    </Seccion>
   );
 }
