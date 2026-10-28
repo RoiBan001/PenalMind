@@ -1,5 +1,7 @@
+import { Box } from '@mui/material';
 import { Header } from '@/components/layout/header';
 import { Sidebar } from '@/components/layout/sidebar';
+import { SaltarContenido } from '@/components/layout/saltar-contenido';
 
 export default function DashboardLayout({
   children,
@@ -7,12 +9,25 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen flex-col">
+    <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'var(--pm-lienzo)' }}>
+      <SaltarContenido />
       <Header />
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
-      </div>
-    </div>
+      <Sidebar />
+      <Box
+        component="main"
+        id="contenido"
+        tabIndex={-1}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          pt: 'calc(var(--pm-alto-header) + var(--pm-space-6))',
+          pb: 8,
+          px: { xs: 2, sm: 3, lg: 5 },
+          outline: 'none',
+        }}
+      >
+        <Box sx={{ maxWidth: 1240, mx: 'auto' }}>{children}</Box>
+      </Box>
+    </Box>
   );
 }
