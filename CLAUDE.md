@@ -8,6 +8,8 @@ Plataforma para abogados penalistas en Colombia: expedientes, documentos con ext
 
 Comandos desde la raíz: `npm run typecheck`, `npm run build`, `npx turbo run lint --filter=!@penalmind/api`. El script de lint del API usa `--fix` y reformatea el backend, así que no lo corras como parte de un cambio de interfaz. Commits con `npm run commit` según `.cz-config.js`; usa el scope `ui` para cambios transversales del sistema de diseño.
 
+Las variables de entorno viven solo en archivos `.env`, ignorados por git: `.env` en la raíz (`docker-compose.yml`), `apps/api/.env` y `apps/web/.env`. No crees plantillas `.env.example` ni subas secretos al repositorio.
+
 ## Sistema de diseño (obligatorio)
 
 Toda pantalla nueva o modificada en `apps/web` debe seguir [docs/design-system.md](docs/design-system.md). En resumen:
