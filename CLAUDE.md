@@ -5,6 +5,7 @@ Plataforma para abogados penalistas en Colombia: expedientes, documentos con ext
 - `apps/web`: Next.js 16 (App Router), React 19, MUI 9, React Query.
 - `apps/api`: NestJS, TypeORM y PostgreSQL.
 - `packages/ui`: sistema de diseño (`@penalmind/ui`).
+- `login`: tema de login de Keycloak con Keycloakify. Va aparte de los workspaces y sigue el mismo sistema de diseño; ver [login/README.md](login/README.md).
 
 Comandos desde la raíz: `npm run typecheck`, `npm run build`, `npx turbo run lint --filter=!@penalmind/api`. El script de lint del API usa `--fix` y reformatea el backend, así que no lo corras como parte de un cambio de interfaz. Commits con `npm run commit` según `.cz-config.js`; usa el scope `ui` para cambios transversales del sistema de diseño.
 
