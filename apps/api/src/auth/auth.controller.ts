@@ -83,7 +83,7 @@ export class AuthController {
 
     const currentUrl = new URL(
       req.originalUrl,
-      `${req.protocol}://${req.get('host')}`,
+      this.configService.getOrThrow<string>('KEYCLOAK_REDIRECT_URI'),
     );
 
     const tokens = await this.oidcService.exchangeCode(currentUrl, {

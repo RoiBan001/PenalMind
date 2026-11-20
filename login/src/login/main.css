@@ -1,0 +1,425 @@
+/*
+ * Acceso a PenalMind. Dirección "Tinta y carátula" (docs/design-system.md): solo
+ * tokens de packages/ui/src/tokens.css. Keycloak no carga PatternFly
+ * (doUseDefaultCss={false}), así que aquí se define todo a partir de las clases kc*.
+ */
+:root {
+    --login-caratula-fondo: var(--pm-tinta);
+    --login-caratula-texto: var(--pm-sobre-tinta);
+    --login-ancho-formulario: 400px;
+}
+
+:root[data-theme="dark"] {
+    --login-caratula-fondo: var(--pm-tinta-sutil);
+    --login-caratula-texto: var(--pm-texto);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    background: var(--pm-superficie);
+    color: var(--pm-texto);
+    font-family: var(--pm-font-ui);
+    font-size: var(--pm-text-md);
+    line-height: var(--pm-leading-ui);
+}
+
+:focus-visible {
+    outline: 2px solid var(--pm-foco);
+    outline-offset: 2px;
+}
+
+button,
+input,
+a {
+    touch-action: manipulation;
+}
+
+/* Estructura */
+.pm-acceso {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    min-height: 100dvh;
+}
+
+.pm-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--pm-space-12) var(--pm-space-6);
+    background: var(--pm-superficie);
+}
+
+.pm-formulario {
+    width: 100%;
+    max-width: var(--login-ancho-formulario);
+}
+
+/* Carátula: la cubierta de un expediente que todavía no se ha llenado */
+.pm-caratula {
+    --caratula-tenue: color-mix(in srgb, var(--login-caratula-texto) 84%, var(--login-caratula-fondo));
+    --caratula-linea: color-mix(in srgb, var(--login-caratula-texto) 45%, var(--login-caratula-fondo));
+    display: flex;
+    flex-direction: column;
+    padding: var(--pm-space-12);
+    background: var(--login-caratula-fondo);
+    color: var(--login-caratula-texto);
+}
+
+.pm-marca {
+    margin: 0;
+    font-family: var(--pm-font-lectura);
+    font-size: var(--pm-text-3xl);
+    font-weight: 600;
+    line-height: var(--pm-leading-tight);
+}
+
+.pm-lema {
+    max-width: 36ch;
+    margin: var(--pm-space-3) 0 0;
+    text-wrap: balance;
+    color: var(--caratula-tenue);
+    font-family: var(--pm-font-lectura);
+    font-size: var(--pm-text-lg);
+    line-height: var(--pm-leading-lectura);
+}
+
+.pm-cubierta {
+    width: 100%;
+    max-width: 440px;
+    margin-top: auto;
+    padding-top: var(--pm-space-12);
+}
+
+.pm-pestana {
+    display: inline-block;
+    padding: var(--pm-space-1) var(--pm-space-4);
+    border: 1px solid var(--caratula-linea);
+    border-bottom: 0;
+    border-radius: var(--pm-radius-md) var(--pm-radius-md) 0 0;
+    color: var(--caratula-tenue);
+    font-size: var(--pm-text-sm);
+}
+
+.pm-cubierta-campos {
+    padding: var(--pm-space-2) var(--pm-space-6) var(--pm-space-6);
+    border: 1px solid var(--caratula-linea);
+    border-radius: 0 var(--pm-radius-lg) var(--pm-radius-lg) var(--pm-radius-lg);
+}
+
+.pm-campo {
+    padding-top: var(--pm-space-5);
+    color: var(--caratula-tenue);
+    font-size: var(--pm-text-sm);
+}
+
+/* El único movimiento de la página: los renglones se trazan al cargar */
+.pm-renglon {
+    display: block;
+    height: 1px;
+    margin-top: var(--pm-space-5);
+    background: var(--caratula-linea);
+    transform-origin: left;
+    animation: pm-trazar calc(var(--pm-dur-lenta) * 2) var(--pm-ease) both;
+}
+
+.pm-campo:nth-child(2) .pm-renglon { animation-delay: var(--pm-dur-rapida); }
+.pm-campo:nth-child(3) .pm-renglon { animation-delay: calc(var(--pm-dur-rapida) * 2); }
+.pm-campo:nth-child(4) .pm-renglon { animation-delay: calc(var(--pm-dur-rapida) * 3); }
+
+@keyframes pm-trazar {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+/* Encabezado */
+h1#kc-page-title {
+    margin: 0;
+    font-size: var(--pm-text-2xl);
+    font-weight: 600;
+    line-height: var(--pm-leading-tight);
+    text-wrap: balance;
+}
+
+#kc-username {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pm-space-1) var(--pm-space-3);
+    margin-top: var(--pm-space-2);
+    color: var(--pm-texto-secundario);
+    overflow-wrap: anywhere;
+}
+
+.pm-obligatorios {
+    margin: var(--pm-space-2) 0 0;
+    color: var(--pm-texto-secundario);
+    font-size: var(--pm-text-sm);
+}
+
+.required {
+    color: var(--pm-error);
+}
+
+#kc-content {
+    margin-top: var(--pm-space-6);
+}
+
+/* Enlaces */
+a {
+    color: var(--pm-tinta);
+    font-weight: 500;
+    text-underline-offset: 2px;
+}
+
+a:hover {
+    color: var(--pm-tinta-hover);
+}
+
+/* Campos */
+.kcFormGroupClass {
+    margin-bottom: var(--pm-space-5);
+}
+
+.kcLabelClass {
+    display: block;
+    margin-bottom: var(--pm-space-1);
+    font-size: var(--pm-text-sm);
+    font-weight: 500;
+}
+
+.kcInputClass {
+    width: 100%;
+    min-height: var(--pm-alto-control);
+    padding: var(--pm-space-2) var(--pm-space-3);
+    border: 1px solid var(--pm-borde-control);
+    border-radius: var(--pm-radius-md);
+    background: var(--pm-superficie);
+    color: var(--pm-texto);
+    font: inherit;
+    transition: border-color var(--pm-dur-rapida) var(--pm-ease);
+}
+
+.kcInputClass:hover {
+    border-color: var(--pm-texto-secundario);
+}
+
+.kcInputClass[aria-invalid="true"] {
+    border-color: var(--pm-error);
+}
+
+.kcInputErrorMessageClass {
+    display: block;
+    margin-top: var(--pm-space-1);
+    color: var(--pm-error);
+    font-size: var(--pm-text-sm);
+}
+
+.kcInputGroup {
+    position: relative;
+}
+
+.kcInputGroup .kcInputClass {
+    padding-right: var(--pm-tactil-min);
+}
+
+.kcFormPasswordVisibilityButtonClass {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--pm-tactil-min);
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pm-radius-md);
+    background: transparent;
+    color: var(--pm-texto-secundario);
+    cursor: pointer;
+}
+
+.kcFormPasswordVisibilityButtonClass:hover {
+    color: var(--pm-texto);
+}
+
+.kcFormSettingClass {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pm-space-2) var(--pm-space-4);
+}
+
+.kcFormSettingClass:not(:has(input, a)) {
+    display: none;
+}
+
+.checkbox label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pm-space-2);
+    min-height: var(--pm-alto-control-sm);
+}
+
+/* Botones */
+.kcButtonClass {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--pm-alto-control);
+    padding: var(--pm-space-2) var(--pm-space-4);
+    border: 1px solid var(--pm-borde-control);
+    border-radius: var(--pm-radius-md);
+    background: transparent;
+    color: var(--pm-texto);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--pm-dur-rapida) var(--pm-ease);
+}
+
+.kcButtonClass:hover {
+    background: var(--pm-hover);
+}
+
+.kcButtonPrimaryClass {
+    border-color: var(--pm-tinta);
+    background: var(--pm-tinta);
+    color: var(--pm-sobre-tinta);
+}
+
+.kcButtonPrimaryClass:hover {
+    border-color: var(--pm-tinta-hover);
+    background: var(--pm-tinta-hover);
+}
+
+.kcButtonPrimaryClass:active {
+    background: var(--pm-tinta-activa);
+}
+
+.kcButtonClass:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.kcButtonBlockClass {
+    width: 100%;
+}
+
+#kc-form-buttons {
+    margin-bottom: 0;
+    margin-top: var(--pm-space-6);
+}
+
+/* Avisos */
+.kcAlertClass {
+    display: flex;
+    gap: var(--pm-space-2);
+    margin-bottom: var(--pm-space-5);
+    padding: var(--pm-space-3);
+    border-radius: var(--pm-radius-md);
+    font-size: var(--pm-text-sm);
+}
+
+.alert-error { background: var(--pm-error-sutil); color: var(--pm-error); }
+.alert-warning { background: var(--pm-advertencia-sutil); color: var(--pm-advertencia); }
+.alert-info { background: var(--pm-info-sutil); color: var(--pm-info); }
+.alert-success { background: var(--pm-exito-sutil); color: var(--pm-exito); }
+
+.kcAlertClass .kcAlertTitleClass,
+.kcAlertClass .pm-texto {
+    color: inherit;
+}
+
+/* Íconos: el trazo sale de currentColor */
+.pm-icono {
+    display: inline-block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    -webkit-mask: var(--icono) center / contain no-repeat;
+    mask: var(--icono) center / contain no-repeat;
+}
+
+.pm-icono-mostrar {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z'/%3E%3C/svg%3E");
+}
+
+.pm-icono-ocultar {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z'/%3E%3C/svg%3E");
+}
+
+.pm-icono-alerta {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z'/%3E%3C/svg%3E");
+}
+
+.pm-icono-exito {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.59 7.58 10 14.17l-2.59-2.58L6 13l4 4 8-8zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z'/%3E%3C/svg%3E");
+}
+
+/* Otras páginas de Keycloak */
+.instruction {
+    color: var(--pm-texto-secundario);
+}
+
+.pm-ayuda {
+    margin: var(--pm-space-5) 0 0;
+    color: var(--pm-texto-secundario);
+    font-size: var(--pm-text-sm);
+}
+
+.kcFormSocialAccountListClass {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Hasta md la carátula se reduce a la marca, para que el formulario quede arriba */
+@media (max-width: 899.98px) {
+    .pm-acceso {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .pm-caratula {
+        padding: var(--pm-space-4) var(--pm-space-6);
+    }
+
+    .pm-marca {
+        font-size: var(--pm-text-xl);
+    }
+
+    .pm-lema,
+    .pm-cubierta {
+        display: none;
+    }
+
+    .pm-panel {
+        align-items: flex-start;
+        padding: var(--pm-space-8) var(--pm-space-6);
+    }
+}
+
+/* Objetivos táctiles de 44 px; 17 px en campos evita el zoom automático de iOS */
+@media (max-width: 599.98px) {
+    .kcInputClass,
+    .kcButtonClass {
+        min-height: var(--pm-tactil-min);
+    }
+
+    .kcInputClass {
+        font-size: var(--pm-text-lg);
+    }
+
+    .checkbox label {
+        min-height: var(--pm-tactil-min);
+    }
+}

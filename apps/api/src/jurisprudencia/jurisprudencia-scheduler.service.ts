@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+// import { Cron, CronExpression } from '@nestjs/schedule';
 import { IngestaDatosGovService } from './ingesta-datosgov.service';
 import { IngestaCasacionPenalService } from './ingesta-casacion-penal.service';
 
@@ -18,7 +18,7 @@ export class JurisprudenciaSchedulerService {
     private readonly ingestaCasacionPenalService: IngestaCasacionPenalService,
   ) {}
 
-  @Cron(CronExpression.EVERY_30_MINUTES)
+  // @Cron(CronExpression.EVERY_30_MINUTES)
   async sincronizarJurisprudencia(): Promise<void> {
     this.logger.log('Iniciando sincronización periódica de jurisprudencia...');
     try {

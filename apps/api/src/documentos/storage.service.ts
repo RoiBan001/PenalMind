@@ -13,6 +13,8 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 @Injectable()
 export class StorageService implements OnModuleInit {
   private client!: S3Client;
+  // Firma las URLs de descarga con el host que ve el navegador, no el interno.
+  private clienteFirmas!: S3Client;
   private bucket!: string;
 
   constructor(private readonly configService: ConfigService) {}
@@ -22,17 +24,23 @@ export class StorageService implements OnModuleInit {
       'MINIO_BUCKET',
       'penalmind-documentos',
     );
-    this.client = new S3Client({
-      endpoint: this.configService.getOrThrow<string>('MINIO_ENDPOINT'),
-      region: 'us-east-1',
-      credentials: {
-        accessKeyId: this.configService.getOrThrow<string>('MINIO_ROOT_USER'),
-        secretAccessKey: this.configService.getOrThrow<string>(
-          'MINIO_ROOT_PASSWORD',
-        ),
-      },
-      forcePathStyle: true,
-    });
+    const crearCliente = (endpoint: string) =>
+      new S3Client({
+        endpoint,
+        region: 'us-east-1',
+        credentials: {
+          accessKeyId: this.configService.getOrThrow<string>('MINIO_ROOT_USER'),
+          secretAccessKey: this.configService.getOrThrow<string>(
+            'MINIO_ROOT_PASSWORD',
+          ),
+        },
+        forcePathStyle: true,
+      });
+    const endpoint = this.configService.getOrThrow<string>('MINIO_ENDPOINT');
+    this.client = crearCliente(endpoint);
+    this.clienteFirmas = crearCliente(
+      this.configService.get<string>('MINIO_PUBLIC_ENDPOINT') ?? endpoint,
+    );
 
     try {
       await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }));
@@ -65,7 +73,7 @@ export class StorageService implements OnModuleInit {
 
   getDownloadUrl(key: string, expiresInSeconds = 300): Promise<string> {
     const command = new GetObjectCommand({ Bucket: this.bucket, Key: key });
-    return getSignedUrl(this.client, command, {
+    return getSignedUrl(this.clienteFirmas, command, {
       expiresIn: expiresInSeconds,
     });
   }
